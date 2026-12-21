@@ -1,0 +1,70 @@
+[project]
+name = "doc-intelligence"
+version = "0.1.0"
+description = "Multi-user document question answering over scanned and digital files: permission-checked retrieval, versioned indexes, and a measured cost of scanning"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy>=2.0",
+    "scipy>=1.14",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.6",
+    "fastapi>=0.115",
+    "uvicorn>=0.32",
+    "python-multipart>=0.0.18",
+    "pyjwt>=2.10",
+    "bcrypt>=4.2",
+    "structlog>=24.4",
+    "prometheus-client>=0.21",
+    "pillow>=11",
+    "opencv-python-headless>=4.10",
+]
+
+[project.scripts]
+docintel = "docintel.cli:main"
+
+[project.optional-dependencies]
+# Local sentence embeddings for the real index.
+embed = ["sentence-transformers>=3.0"]
+# Page reading for the scan study.
+ocr = ["paddleocr>=3.7", "paddlepaddle==3.2.2"]
+# The web app.
+ui = ["streamlit>=1.40", "httpx>=0.28"]
+# The nightly job.
+orchestrate = ["dagster>=1.9", "dagster-webserver>=1.9"]
+# Reads API keys from the OS credential store.
+secrets = ["keyring>=25"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/docintel"]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "pytest-cov>=6.0",
+    "ruff>=0.9",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["ocr: needs the ocr extra and its models", "embed: needs the embed extra and its model"]
+
+[tool.coverage.run]
+omit = ["src/docintel/_vendor/*"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/docintel/_vendor/*" = ["RUF", "SIM"]
