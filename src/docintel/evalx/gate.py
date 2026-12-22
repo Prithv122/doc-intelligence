@@ -159,9 +159,6 @@ def regression_gate(
     )
 
 
-RegressionGate = regression_gate
-
-
 def _mcnemar_p(regressed: int, improved: int) -> float:
     """P(X >= regressed) for X ~ Binomial(regressed + improved, 1/2)."""
     total = regressed + improved

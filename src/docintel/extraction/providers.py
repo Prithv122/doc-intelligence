@@ -5,8 +5,6 @@ from __future__ import annotations
 import hashlib
 import http.client
 import json
-import os
-import tempfile
 import urllib.error
 import urllib.request
 from dataclasses import asdict, dataclass
@@ -14,6 +12,7 @@ from pathlib import Path
 from typing import Protocol
 
 from docintel._vendor.extract.extract import MAX_OUTPUT_TOKENS
+from docintel.acl.files import atomic_write
 
 OLLAMA_URL = "http://127.0.0.1:11434"
 SEED = 48
@@ -157,15 +156,6 @@ class OllamaProvider:
             raise ProviderError(f"broken reply: {type(exc).__name__}: {exc}") from exc
 
 
-def atomic_write(path: Path, text: str) -> None:
-    """Replace `path` in one step, so a killed run never leaves half a file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    handle, temp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
-    with os.fdopen(handle, "w", encoding="utf-8", newline="\n") as file:
-        file.write(text)
-    os.replace(temp, path)
-
-
 class CachedProvider:
     """Caches successful replies. With `replay_only` the model is never contacted.
 
@@ -197,7 +187,9 @@ class CachedProvider:
                 self._digest = self._inner.digest
                 if known.get(self.model) != self._digest:
                     known[self.model] = self._digest
-                    atomic_write(index, json.dumps(known, indent=1, sort_keys=True) + "\n")
+                    atomic_write(
+                        index, (json.dumps(known, indent=1, sort_keys=True) + "\n").encode()
+                    )
         return self._digest
 
     def complete(self, messages: list[dict], schema: dict) -> ProviderReply:
@@ -215,5 +207,7 @@ class CachedProvider:
         if self._replay_only:
             raise CacheMiss(f"request is not cached: {path.name}")
         reply = self._inner.complete(messages, schema)
-        atomic_write(path, json.dumps(asdict(reply), ensure_ascii=False, indent=1) + "\n")
+        atomic_write(
+            path, (json.dumps(asdict(reply), ensure_ascii=False, indent=1) + "\n").encode()
+        )
         return reply

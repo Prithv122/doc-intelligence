@@ -114,7 +114,6 @@ class QueryResult:
     candidate_ids: frozenset[str]
     """Every chunk that entered any ranking step. The zero-leak test asserts on this set,
     not only on `hits`. It is for audits and must never be returned to a user."""
-    latency_s: float = 0.0
 
 
 class QueryService(Protocol):

@@ -69,5 +69,6 @@ little to recall@5.
 
 ## Open questions
 
+- [ ] The answer cache keyed by access scope is built and tested but not switched on: the app answers fresh.
 - [ ] Real photographs of pages, not synthetic damage.
 - [ ] A larger extraction model on the same scans.

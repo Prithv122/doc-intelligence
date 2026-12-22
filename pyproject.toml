@@ -32,8 +32,6 @@ ocr = ["paddleocr>=3.7", "onnxruntime>=1.20"]
 ui = ["streamlit>=1.50", "httpx>=0.28"]
 # The nightly job.
 orchestrate = ["dagster>=1.9", "dagster-webserver>=1.9"]
-# Reads API keys from the OS credential store.
-secrets = ["keyring>=25"]
 
 [build-system]
 requires = ["hatchling"]

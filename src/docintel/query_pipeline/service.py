@@ -5,7 +5,6 @@ from __future__ import annotations
 import json
 import logging
 import threading
-import time
 from collections import OrderedDict
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -83,7 +82,6 @@ class IndexQueryService:
         k: int = 5,
         pin: str | None = None,
     ) -> QueryResult:
-        started = time.perf_counter()
         if not question or not question.strip():
             raise ValueError("question must not be empty")
         if arm not in ARMS:
@@ -126,7 +124,6 @@ class IndexQueryService:
             index_version=index.manifest.version,
             hits=tuple(hits),
             candidate_ids=candidates,
-            latency_s=time.perf_counter() - started,
         )
 
     def versions(self) -> list[IndexManifest]:

@@ -15,9 +15,6 @@ from docintel.query_pipeline import IndexQueryService
 from docintel.query_pipeline import service as service_module
 from docintel.query_pipeline.unsafe_post_filter import post_filter_query
 
-AUDIT_ARMS = ("bm25", "dense", "hybrid", "hybrid_score_weighted")
-AUDIT_KS = (5, 10)
-
 
 class RememberedQueries:
     """An embedder that encodes each question once. The audit asks every question 48 times."""

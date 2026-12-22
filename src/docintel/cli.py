@@ -153,7 +153,7 @@ def acl_audit(args) -> int:
     from docintel import index_format
     from docintel.acl import generate_acls, generate_users
     from docintel.acl.audit import audit
-    from docintel.evalx import access
+    from docintel.evalx import access, nightly
     from docintel.evalx.retrieval import ChunkSpan, gold_for
 
     if args.fixture:
@@ -200,8 +200,8 @@ def acl_audit(args) -> int:
         people,
         texts,
         rules,
-        access.AUDIT_ARMS,
-        access.AUDIT_KS,
+        nightly.AUDIT_ARMS,
+        nightly.AUDIT_KS,
         restrictions=live,
     )
     outsider = next(p for p in people if p.user_id == "eve")

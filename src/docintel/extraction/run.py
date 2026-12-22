@@ -20,9 +20,10 @@ from docintel._vendor.extract.extract import (
     Outcome,
     validate,
 )
+from docintel.acl.files import atomic_write
 from docintel.contracts import CONDITIONS, Document
 
-from .providers import ContextOverflow, ExtractionProvider, ProviderError, atomic_write
+from .providers import ContextOverflow, ExtractionProvider, ProviderError
 
 
 def extract_condition(
@@ -61,7 +62,7 @@ def extract_condition(
             saved[key] = row
             if out_path is not None:
                 lines = (json.dumps(r, ensure_ascii=False) + "\n" for r in saved.values())
-                atomic_write(out_path, "".join(lines))
+                atomic_write(out_path, "".join(lines).encode())
         rows.append(row)
     return rows
 
