@@ -1,0 +1,28 @@
+{
+ "hypotheses": [
+  {
+   "id": "H1",
+   "estimate": 0.276119402985,
+   "low": 0.188965083258,
+   "high": 0.368430384472,
+   "supported": true,
+   "rule": "recall@5 markdown - ocr_s2: interval excludes 0 and estimate >= 0.05"
+  },
+  {
+   "id": "H2",
+   "estimate": 0.014925373134,
+   "low": -0.046511627907,
+   "high": 0.070921985816,
+   "supported": false,
+   "rule": "(markdown - textlayer) - (textlayer - ocr_s0) > 0, interval excludes 0"
+  },
+  {
+   "id": "H3",
+   "estimate": 0.067164179104,
+   "low": -0.022900763359,
+   "high": 0.158274880096,
+   "supported": false,
+   "rule": "(bm25 drop) - (dense drop), textlayer to ocr_s2, > 0, interval excludes 0"
+  }
+ ]
+}
