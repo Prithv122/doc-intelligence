@@ -21,7 +21,7 @@ jobs:
         run: uv python install
 
       - name: Install dependencies
-        run: uv sync --all-groups
+        run: uv sync --locked --all-groups --extra ui
 
       - name: Lint
         run: |
@@ -30,3 +30,9 @@ jobs:
 
       - name: Test
         run: uv run pytest --cov=src --cov-report=term-missing
+
+      - name: Access audit on the test corpus, with the broken-filter control
+        run: uv run docintel acl audit --fixture
+
+      - name: README tables match the committed results
+        run: uv run docintel report --check
