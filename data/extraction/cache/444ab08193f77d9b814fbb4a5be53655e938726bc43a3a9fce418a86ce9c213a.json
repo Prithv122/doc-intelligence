@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"default_null_order\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Use the `default_null_order` option to change the default `NULL` sorting order to either `NULLS_FIRST`, `NULLS_LAST`, `NULLS_FIRST_ON_ASC_LAST_ON_DESC` or `NULLS_LAST_ON_ASC_FIRST_ON_DESC`:\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"NULLS_LAST_ON_ASC_FIRST_ON_DESC\",\n      \"default_evidence\": \"To match PostgreSQL in both directions, set `default_null_order = 'NULLS_LAST_ON_ASC_FIRST_ON_DESC'.\"\n    },\n    {\n      \"name\": \"default_order\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Use the `default_order` option to change the direction of the default sorting order to either `DESC` or `ASC`:\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1639,
+ "completion_tokens": 232,
+ "latency_s": 62.409,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

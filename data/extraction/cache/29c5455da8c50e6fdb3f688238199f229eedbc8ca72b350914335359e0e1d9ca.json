@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"s3_region\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"SET s3_region = 'us-east-1';\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"us-east-1\",\n      \"default_evidence\": \"SET s3_region = 'us-east-1';\"\n    },\n    {\n      \"name\": \"s3_endpoint\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"SET s3_endpoint = '⟨domain⟩.⟨tld⟩:⟨port⟩';\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    },\n    {\n      \"name\": \"s3_use_ssl\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"SET s3_use_ssl = false;\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"SET s3_use_ssl = false;\"\n    },\n    {\n      \"name\": \"s3_url_style\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"SET s3_url_style = 'path';\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"path\",\n      \"default_evidence\": \"SET s3_url_style = 'path';\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 773,
+ "completion_tokens": 328,
+ "latency_s": 72.118,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

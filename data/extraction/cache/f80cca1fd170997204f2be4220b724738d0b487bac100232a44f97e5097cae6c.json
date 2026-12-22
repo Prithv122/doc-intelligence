@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"s3_region\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"2. The `s3_region` [setting]({% link docs/current/configuration/overview.md %}) (`SET s3_region = '⟨region⟩'`).\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"absent\",\n      \"default_evidence\": \"2. The `s3_region` [setting]({% link docs/current/configuration/overview.md %}) (`SET s3_region = '⟨region⟩'`).\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 591,
+ "completion_tokens": 141,
+ "latency_s": 36.733,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

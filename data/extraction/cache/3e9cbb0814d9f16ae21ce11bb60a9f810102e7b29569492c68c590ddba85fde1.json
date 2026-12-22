@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"old_implicit_casting\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"For version vo.1o,o and later an explicit cast ts needed Instead. To revert to the old behavior that performs implicit casting. set the old_implicit_casting variable to true:\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"false (default)\",\n      \"default_evidence\": \"Prior to versian O.1o.0. DuckDB would automatically allow any type to be implicitly cast to VARCHAR during function binding. As a resutt it was possibie to e.g. compute the substring ofan integer without using an expicit cast. For version vo.1o,o and later an explicit cast ts needed Instead.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 533,
+ "completion_tokens": 183,
+ "latency_s": 47.08,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

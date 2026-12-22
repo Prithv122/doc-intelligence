@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"memory_limit\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"You can use the [`memory_limit` configuration option]({% link docs/current/configuration/pragmas.md %}) to limit the memory use of DuckDB, e.g.:\\n```sql\\nSET memory_limit = '2GB';\\n```\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"absent\",\n      \"default_evidence\": \"Note that this limit is only applied to the memory DuckDB uses and it does not affect the memory use of other R libraries. Therefore, the total memory used by the R process may be higher than the configured `memory_limit`.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 522,
+ "completion_tokens": 170,
+ "latency_s": 48.576,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

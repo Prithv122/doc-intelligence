@@ -1,0 +1,458 @@
+{
+ "conditions": {
+  "markdown": {
+   "extension-0001": [
+    1,
+    0,
+    0
+   ],
+   "extension-0002": [
+    1,
+    0,
+    0
+   ],
+   "extension-0003": [
+    0,
+    0,
+    1
+   ],
+   "extension-0005": [
+    2,
+    0,
+    0
+   ],
+   "extension-0006": [
+    0,
+    0,
+    1
+   ],
+   "extension-0008": [
+    1,
+    0,
+    0
+   ],
+   "extension-0012": [
+    0,
+    0,
+    1
+   ],
+   "extension-0014": [
+    4,
+    0,
+    3
+   ],
+   "extension-0015": [
+    14,
+    0,
+    0
+   ],
+   "extension-0016": [
+    0,
+    0,
+    1
+   ],
+   "extension-0020": [
+    0,
+    0,
+    0
+   ],
+   "extension-0021": [
+    0,
+    0,
+    0
+   ],
+   "extension-0022": [
+    0,
+    0,
+    0
+   ],
+   "extension-0024": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0001": [
+    0,
+    1,
+    0
+   ],
+   "narrative-0002": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0003": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0010": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0012": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0013": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0014": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0015": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0017": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0019": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0021": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0022": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0023": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0025": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0027": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0028": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0030": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0031": [
+    0,
+    8,
+    0
+   ],
+   "narrative-0032": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0034": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0036": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0042": [
+    0,
+    0,
+    2
+   ],
+   "narrative-0043": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0045": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0047": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0051": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0052": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0057": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0058": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0059": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0060": [
+    0,
+    0,
+    0
+   ]
+  },
+  "ocr_s2": {
+   "extension-0001": [
+    1,
+    0,
+    0
+   ],
+   "extension-0002": [
+    1,
+    0,
+    0
+   ],
+   "extension-0003": [
+    0,
+    0,
+    1
+   ],
+   "extension-0005": [
+    0,
+    0,
+    2
+   ],
+   "extension-0006": [
+    1,
+    0,
+    0
+   ],
+   "extension-0008": [
+    0,
+    1,
+    1
+   ],
+   "extension-0012": [
+    0,
+    0,
+    1
+   ],
+   "extension-0014": [
+    0,
+    0,
+    7
+   ],
+   "extension-0015": [
+    0,
+    0,
+    14
+   ],
+   "extension-0016": [
+    0,
+    0,
+    1
+   ],
+   "extension-0020": [
+    0,
+    0,
+    0
+   ],
+   "extension-0021": [
+    0,
+    0,
+    0
+   ],
+   "extension-0022": [
+    0,
+    0,
+    0
+   ],
+   "extension-0024": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0001": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0002": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0003": [
+    0,
+    1,
+    1
+   ],
+   "narrative-0010": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0012": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0013": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0014": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0015": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0017": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0019": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0021": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0022": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0023": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0025": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0027": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0028": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0030": [
+    0,
+    1,
+    1
+   ],
+   "narrative-0031": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0032": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0034": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0036": [
+    0,
+    0,
+    1
+   ],
+   "narrative-0042": [
+    2,
+    0,
+    0
+   ],
+   "narrative-0043": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0045": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0047": [
+    1,
+    0,
+    0
+   ],
+   "narrative-0051": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0052": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0057": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0058": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0059": [
+    0,
+    0,
+    0
+   ],
+   "narrative-0060": [
+    0,
+    0,
+    0
+   ]
+  }
+ }
+}

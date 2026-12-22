@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"preserve_insertion_order\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Preservation of insertion order is controlled by the preserve_insertion_order configuration option This setting is true by default, indicating that the order should be preserved.\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"true\",\n      \"default_evidence\": \"Preservation of insertion order is controlled by the preserve_insertion_order configuration option This setting is true by default, indicating that the order should be preserved.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 515,
+ "completion_tokens": 129,
+ "latency_s": 35.88,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

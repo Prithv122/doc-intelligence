@@ -23,6 +23,14 @@
    "high": 0.158274880096,
    "supported": false,
    "rule": "(bm25 drop) - (dense drop), textlayer to ocr_s2, > 0, interval excludes 0"
+  },
+  {
+   "id": "H4",
+   "estimate": 0.092538286087,
+   "low": -0.723301268571,
+   "high": 0.429894743476,
+   "supported": false,
+   "rule": "relative F1 drop - relative recall@5 drop, markdown to ocr_s2, > 0, interval excludes 0 (independent bootstraps)"
   }
  ]
 }

@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"old_implicit_casting\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"For version v0.10.0 and later an explicit cast is needed instead. To revert to the old behavior that performs implicit casting, set the `old_implicit_casting` variable to `true`:\\n\\n```sql\\nSET old_implicit_casting = true;\\n```\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 537,
+ "completion_tokens": 133,
+ "latency_s": 35.728,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

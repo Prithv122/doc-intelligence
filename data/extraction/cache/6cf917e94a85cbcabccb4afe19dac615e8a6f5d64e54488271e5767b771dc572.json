@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"old_impicit_casting\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Deprecated Prior to version O.IO.O. OuckDB aowed any type to be implicitly cast to VARCHAR during function binding. Version 0.Io.0 introduced a breaking change which no longer allows Implicit casts to VARCHAR. The old impicit_casting configuration option setting can be used to revert to the old behavior. However, please note that this fag wil be deprecated in the future.\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 598,
+ "completion_tokens": 150,
+ "latency_s": 38.448,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

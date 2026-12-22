@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"preserve_identifier_case\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"With the `preserve_identifier_case` [configuration option]({% link docs/current/configuration/overview.md %}#configuration-reference) set to `false`, all identifiers are turned into lowercase:\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"absent\",\n      \"default_evidence\": \"absent\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1060,
+ "completion_tokens": 111,
+ "latency_s": 27.822,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

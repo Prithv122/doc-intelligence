@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"unsafe_enable_version_guessing\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Alows the extension to guess the latest metadata version when no version or hint file is given.\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"false Alows the extension to guess the latest metadata version when no version or hint file is given.\"\n    },\n    {\n      \"name\": \"iceberg_default_format_version\",\n      \"input_type\": \"INTEGER\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Sets the defautt format_verslon to use when creating a nerw table.\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    },\n    {\n      \"name\": \"iceberg_unsafe_skip_puffin_verification\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"When reading V3 Deletion Vectors. skip the Puffin file verification(tor compatibllity with fites written by older verslons).\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"false When reading V3 Deletion Vectors. skip the Puffin file verification(tor compatibllity with fites written by older verslons).\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 531,
+ "completion_tokens": 319,
+ "latency_s": 91.205,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

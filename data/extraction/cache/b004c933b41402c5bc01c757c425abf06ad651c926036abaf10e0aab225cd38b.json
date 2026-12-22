@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"deprecated_using_key_syntax\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"```sql\\nSET deprecated_using_key_syntax = 'DEFAULT';\\nSET deprecated_using_key_syntax = 'UNION_AS_UNION_ALL';\\n```\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"DEFAULT\",\n      \"default_evidence\": \"```sql\\nSET deprecated_using_key_syntax = 'DEFAULT';\\nSET deprecated_using_key_syntax = 'UNION_AS_UNION_ALL';\\n```\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1537,
+ "completion_tokens": 132,
+ "latency_s": 42.633,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

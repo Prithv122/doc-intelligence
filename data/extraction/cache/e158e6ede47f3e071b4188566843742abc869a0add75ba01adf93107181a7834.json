@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": []\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 564,
+ "completion_tokens": 8,
+ "latency_s": 3.28,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

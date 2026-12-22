@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"allocator_background_threads\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"By default, jemalloc's [background threads](https://jemalloc.net/jemalloc.3.html#background_thread) are disabled. To enable them, use the following configuration option:\\n\\n```sql\\nSET allocator_background_threads = true;\\n```\\n\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"By default, jemalloc's [background threads](https://jemalloc.net/jemalloc.3.html#background_thread) are disabled.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 521,
+ "completion_tokens": 154,
+ "latency_s": 40.037,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

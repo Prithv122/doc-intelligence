@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"PRESERVE_ORDER\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"| `PRESERVE_ORDER` | Whether or not to [preserve order]({% link docs/current/sql/dialect/order_preservation.md %}) during the copy operation. Defaults to the value of the `preserve_insertion_order` [configuration option]({% link docs/current/configuration/overview.md %}). | `BOOL`| (*) |\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"Defaults to the value of the `preserve_insertion_order` configuration option. (empty) | `BOOL`| (*) |\",\n      \"default_evidence\": \"Defaults to the value of the `preserve_insertion_order` [configuration option]({% link docs/current/configuration/overview.md %}). | `BOOL`| (*) |\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1512,
+ "completion_tokens": 204,
+ "latency_s": 84.234,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"default_null_order\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Use the defaut_rul_order option to change the default NulL sorting order to either NUHLLS FIRST,NULLSLAST. NULLSFIRST ON ASC LAST ON DESCOr NULLS_LAST_ONASCFIRST_ON DESC:\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    },\n    {\n      \"name\": \"default_order\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Use the default order option to change the direction of the default sorting order to either DEsc oASC:\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 639,
+ "completion_tokens": 195,
+ "latency_s": 55.658,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

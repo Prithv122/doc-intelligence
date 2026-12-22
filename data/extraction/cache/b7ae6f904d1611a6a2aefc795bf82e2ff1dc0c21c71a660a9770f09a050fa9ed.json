@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"pandas_analyze_sample\",\n      \"input_type\": \"INTEGER\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"in this analyze phase a semple of allthe rows of the column are analyzed to determine the target type.This sample size is by default set to 1000.\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"1000\",\n      \"default_evidence\": \"in this analyze phase a semple of allthe rows of the column are analyzed to determine the target type.This sample size is by default set to 1000.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 564,
+ "completion_tokens": 144,
+ "latency_s": 40.415,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"custom_extension_repository\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"INSTALL ⟨custom_extension⟩ FROM 'https://my-custom-extension-repository';\\n\\nAlternatively, the `custom_extension_repository` setting can be used to change the default repository used by DuckDB:\\n\\n```sql\\nSET custom_extension_repository = 'http://nightly-extensions.duckdb.org';\\n```\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"Absent\",\n      \"default_evidence\": \"The default value is not explicitly stated in the provided text.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 776,
+ "completion_tokens": 148,
+ "latency_s": 39.564,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

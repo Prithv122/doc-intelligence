@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"geometry_minimum_shredding_size\",\n      \"input_type\": \"INTEGER\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"This threshold is configurable via the `geometry_minimum_shredding_size` setting. Set it to `0` to always shred, or `-1` to disable shredding entirely.\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"absent\",\n      \"default_evidence\": \"The default is configurable via the `geometry_minimum_shredding_size` setting. Set it to `0` to always shred, or `-1` to disable shredding entirely.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1431,
+ "completion_tokens": 146,
+ "latency_s": 42.446,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

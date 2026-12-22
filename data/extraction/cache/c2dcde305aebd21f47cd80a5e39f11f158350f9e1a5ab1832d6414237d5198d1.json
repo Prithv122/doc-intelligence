@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"preserve_identifier_case\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"With the preserve_identifier_case configuration option set to false. identifiers are turned into lowercase:\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"SET preserve_identifier_case= false: CREATE TABLE t1 AS SELECT CO(P4() AS COINOFP: SELECT COOInOTP1 FROM tOL: cosineofpi -1.0\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 495,
+ "completion_tokens": 127,
+ "latency_s": 30.776,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

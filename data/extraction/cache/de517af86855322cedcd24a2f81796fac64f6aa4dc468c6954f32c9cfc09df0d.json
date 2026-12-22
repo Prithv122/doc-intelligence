@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"unsafe_enable_version_guessing\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"This behavior is not enabled by defaut as it may potentially vlolate ACiD constraints. It can be enabled by setting unsate_enable_version_guessing to true.\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"This behavior is not enabled by defaut as it may potentially vlolate ACiD constraints.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 662,
+ "completion_tokens": 125,
+ "latency_s": 37.675,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

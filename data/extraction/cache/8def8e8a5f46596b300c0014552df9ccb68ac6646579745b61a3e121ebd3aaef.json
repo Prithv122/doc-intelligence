@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"DEPRECATED_USING_KEY_SYNTAX\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"SET deprecated_using_key_syntax DEFAULT SET deprecated_using_key_syntax AS UNION_ALL;\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"DEFAULT enables both syntax styles, i.e., allows both recursive UNIONs and recursive UNION ALLs in USING KEY CTEs.\",\n      \"default_evidence\": \"SET deprecated_using_key_syntax DEFAULT SET deprecated_using_key_syntax AS UNION_ALL;\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1433,
+ "completion_tokens": 125,
+ "latency_s": 36.289,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

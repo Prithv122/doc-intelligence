@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"partitioned_write_max_open_files\",\n      \"input_type\": \"INTEGER\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"To lirnit the maximum number of fles the system can keep open before fushing to disk when writing using PARTTiON_BY,usethe partitioned_write_max_open_files configuration option (default: 100):\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"100\",\n      \"default_evidence\": \"To lirnit the maximum number of fles the system can keep open before fushing to disk when writing using PARTTiON_BY,usethe partitioned_write_max_open_files configuration option (default: 100):\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 711,
+ "completion_tokens": 167,
+ "latency_s": 44.655,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

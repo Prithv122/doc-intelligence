@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"allocator_background_threads\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"sET allocator_background_threods a true\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"disabled by default\",\n      \"default_evidence\": \"By default. jemalloc's background threads are disabled.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 506,
+ "completion_tokens": 95,
+ "latency_s": 24.352,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

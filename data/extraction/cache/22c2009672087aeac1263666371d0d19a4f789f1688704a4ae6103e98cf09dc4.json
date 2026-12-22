@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"old_implicit_casting\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"The [old_implicit_casting] configuration option can be used to revert to the old behavior.\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"Absent in the provided documentation, defaults to the new behavior introduced in version 0.10.0 according to the provided information. This setting is machine-dependent as it may be influenced by the version of DuckDB and its configuration at runtime.\",\n      \"default_evidence\": \"Absent in the provided documentation.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 675,
+ "completion_tokens": 145,
+ "latency_s": 32.342,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

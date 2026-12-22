@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"geometry_minimum_shredding_size\",\n      \"input_type\": \"INTEGER\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Additionally.row groups are not shredded if they fall below the minimum size threshold (default: -25% of the maximum rowgroup size. ie. 30.000 rows).\\n\\nThis threshold is configurable via the geometry_min1mm_shredding_size setting. Set it to 0 to always shred, or.1 to disable shredding entirely\\n\\nThe primary benefit of shredding Is significantly improved compression. but in the future we plan to add ways to expose the shredded representation directly to the execution engine without having to\\\"reassemble\\\" the geometry back into binary again.\\n\\nThe following example illustrates the effects of shredding on the storage footprint of a GEOMETRY column.\\n\\nAttach a persistent database with storage version via ATTACMgOmtTy_，Otry(5TORAE_VER52O1.5.0)1\\n\\nUsEeoeetry_d:\\n\\nDtsole ahredding completely and creat  tabtesth 1 mitiion 20 points SETgontry_ntmun_sresd1og_s1ze-1;\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"-25% of the maximum rowgroup size. ie. 30.000 rows\",\n      \"default_evidence\": \"Additionally.row groups are not shredded if they fall below the minimum size threshold (default: -25% of the maximum rowgroup size. ie. 30.000 rows).\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1433,
+ "completion_tokens": 357,
+ "latency_s": 102.709,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

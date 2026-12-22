@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"PRAGMA_disabled_optimizers\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"[`PRAGMA disabled_optimizers`](https://duckdb.org/docs/current/configuration/pragmas.html#selectively-disabling-optimizers)\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"absent\",\n      \"default_evidence\": \"The default value is machine-dependent and depends on the configuration of the DuckDB instance.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 531,
+ "completion_tokens": 120,
+ "latency_s": 32.166,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

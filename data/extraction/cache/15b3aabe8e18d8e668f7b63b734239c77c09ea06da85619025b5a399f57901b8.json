@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"alLocetarbackground_thirends\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"sET alLocetar.background_thirends true:\",\n      \"default_kind\": \"machine_dependent\",\n      \"default_value\": \"false (disabled by default)\",\n      \"default_evidence\": \"By default. jemalloc's bacxground threads are disabled.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 513,
+ "completion_tokens": 110,
+ "latency_s": 31.933,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

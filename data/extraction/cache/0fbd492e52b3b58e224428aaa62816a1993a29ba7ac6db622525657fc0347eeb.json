@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"partitioned_write_max_open_files\",\n      \"input_type\": \"INTEGER\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"To limit the maximum number of files the system can keep open before flushing to disk when writing using `PARTITION_BY`, use the `partitioned_write_max_open_files` configuration option (default: 100):\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"100\",\n      \"default_evidence\": \"To limit the maximum number of files the system can keep open before flushing to disk when writing using `PARTITION_BY`, use the `partitioned_write_max_open_files` configuration option (default: 100):\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 790,
+ "completion_tokens": 163,
+ "latency_s": 37.107,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"pg_staleness_query_enabled\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \" - when `pg_staleness_query_enabled` option (`BOOLEAN`, default: `FALSE`) is enabled, on every catalog access a query is run that checks Postgres' `pg_class.xmin` column value in every table and reloads the cache automatically, if a change is detected\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"FALSE\",\n      \"default_evidence\": \" - when `pg_staleness_query_enabled` option (`BOOLEAN`, default: `FALSE`) is enabled, on every catalog access a query is run that checks Postgres' `pg_class.xmin` column value in every table and reloads the cache automatically, if a change is detected\"\n    },\n    {\n      \"name\": \"pg_staleness_query\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \" - for Postgres-wire-compatible databases a custom \\\"staleness query\\\" can be set using `pg_staleness_query` option.\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 679,
+ "completion_tokens": 279,
+ "latency_s": 73.03,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

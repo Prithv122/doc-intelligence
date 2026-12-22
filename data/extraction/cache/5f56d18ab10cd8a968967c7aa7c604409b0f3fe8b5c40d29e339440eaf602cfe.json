@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"PRAGMA_default_collation\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"PRAGMA defaut_colation can be used to specify the global default collator. This is the collator that will be used if no other one is specified.\",\n      \"default_kind\": \"absent\",\n      \"default_value\": null,\n      \"default_evidence\": null\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 822,
+ "completion_tokens": 104,
+ "latency_s": 28.797,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"unsafe_enable_version_guessing\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Allows the extension to guess the latest metadata version when no version or hint file is given.\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"unsafe_enable_version_guessing | BOOLEAN | false | Allows the extension to guess the latest metadata version when no version or hint file is given. |\"\n    },\n    {\n      \"name\": \"iceberg_default_format_version\",\n      \"input_type\": \"INTEGER\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"Sets the default format_version to use when creating a new table.\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"2\",\n      \"default_evidence\": \"iceberg_default_format_version | INTEGER | 2 | Sets the default format_version to use when creating a new table. |\"\n    },\n    {\n      \"name\": \"iceberg_unsafe_skip_puffin_verification\",\n      \"input_type\": \"BOOLEAN\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"When reading V3 Deletion Vectors, skip the Puffin file verification (for compatibility with files written by older versions).\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"false\",\n      \"default_evidence\": \"iceberg_unsafe_skip_puffin_verification | BOOLEAN | false | When reading V3 Deletion Vectors, skip the Puffin file verification (for compatibility with files written by older versions). |\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 564,
+ "completion_tokens": 350,
+ "latency_s": 96.517,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}

@@ -1,0 +1,8 @@
+{
+ "content": "{\n  \"settings\": [\n    {\n      \"name\": \"deprecated_using_key_syntax\",\n      \"input_type\": \"VARCHAR\",\n      \"scope\": \"GLOBAL\",\n      \"evidence\": \"```sql\\nSET deprecated_using_key_syntax = 'DEFAULT';\\nSET deprecated_using_key_syntax = 'UNION_AS_UNION_ALL';\\n```\",\n      \"default_kind\": \"literal\",\n      \"default_value\": \"DEFAULT\",\n      \"default_evidence\": \"Currently, `DEFAULT` enables both syntax styles, i.e., allows both recursive `UNION`s and recursive `UNION ALL`s in `USING KEY` CTEs.\"\n    }\n  ]\n}",
+ "finish_reason": "stop",
+ "prompt_tokens": 1011,
+ "completion_tokens": 138,
+ "latency_s": 41.647,
+ "model": "qwen2.5:7b-instruct-q4_K_M"
+}
