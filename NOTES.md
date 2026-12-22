@@ -87,7 +87,7 @@ is tried again every ten seconds. The web app's container waits for that. In Doc
 about 1 second, down from 161. The wait moved, it did not vanish: ready after 452 seconds on a first start with
 the model download, 133 after a restart. The desktop was at full load, so read these as a before and after only.
 The health check now allows 15 minutes to start, so a stack with no index takes that long to report a failure;
-the log says why within seconds.
+the log says why.
 
 ## Rejected approaches
 
