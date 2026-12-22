@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import time
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -63,3 +65,18 @@ def test_register_query_revoke_and_delete(client, tmp_path):
     assert titles() == {"open"}
     (tmp_path / "users.json").write_text('{"users": {}}', encoding="utf-8")
     assert client.get("/me", headers=headers).status_code == 401
+
+
+def test_the_factory_loads_the_index_before_any_question(client, monkeypatch):
+    encoded = []
+    encode = HashEmbedder.encode_query
+    monkeypatch.setattr(
+        HashEmbedder, "encode_query", lambda self, text: encoded.append(text) or encode(self, text)
+    )
+    assert client.get("/readyz").status_code == 503
+    with client:
+        deadline = time.monotonic() + 30
+        while client.get("/readyz").status_code != 200:
+            assert time.monotonic() < deadline, "never became ready"
+            time.sleep(0.01)
+    assert len(encoded) == 1

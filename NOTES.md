@@ -81,6 +81,14 @@ those files ignored and about 44 with them. The desktop was busy, so read these 
 Hosted CI passed on the first push (`f098c46`): lint, tests, the access audit with its planted hole, and the README
 table check. CI does not build the image or run the nightly job.
 
+**The slow loading now happens at start, not on the first question.**
+A thread loads the live index and its model, embeds one text, and only then does `/readyz` say ready. A failure
+is tried again every ten seconds. The web app's container waits for that. In Docker the first question took
+about 1 second, down from 161. The wait moved, it did not vanish: ready after 452 seconds on a first start with
+the model download, 133 after a restart. The desktop was at full load, so read these as a before and after only.
+The health check now allows 15 minutes to start, so a stack with no index takes that long to report a failure;
+the log says why within seconds.
+
 ## Rejected approaches
 
 | Approach | Why rejected |
@@ -92,8 +100,6 @@ table check. CI does not build the image or run the nightly job.
 
 ## Open questions
 
-- [ ] Load the model when the server starts, so nobody waits on the first question. On the busy desktop a first
-      question in the final image, download included, still took 161 seconds, and the web app gives up at 180.
 - [ ] The answer cache keyed by access scope is built and tested but not switched on: the app answers fresh.
 - [ ] Real photographs of pages, not synthetic damage.
 - [ ] A larger extraction model on the same scans.

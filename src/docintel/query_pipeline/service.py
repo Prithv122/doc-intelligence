@@ -73,6 +73,12 @@ class IndexQueryService:
         self._encoding = threading.Lock()  # embedding models are not safe to share
         self._rule_names: dict[tuple, frozenset[str]] = {}
 
+    def warm(self) -> None:
+        """Load the live version and embed one text, so the first question does not wait."""
+        version = self._version(self.current_version())
+        with self._encoding:
+            version.embedder.encode_query("warm-up")
+
     def query(
         self,
         question: str,

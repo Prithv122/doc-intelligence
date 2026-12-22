@@ -200,8 +200,9 @@ then as `eve`, who reads public pages only, and ask the same question.
 --version v2`. This embeds 22,789 chunks and is slow without a GPU.
 
 **With Docker.** Build an index as above, set the key in `.env`, then `docker compose up`. The first lines of
-`docker-compose.yml` show how to add the demo users. The first question also downloads the embedding model, unless
-the index was built with `--embedder hash`.
+`docker-compose.yml` show how to add the demo users. The web app starts once the API has
+loaded the index and its embedding model. The first start also downloads that model, unless the index was built
+with `--embedder hash`.
 
 **The study.** `uv sync --all-groups --extra embed --extra ocr`, then `docintel scan run --split test` and
 `docintel study score`. The recovered text is committed in `data/scan/`, so the OCR step can be skipped. The

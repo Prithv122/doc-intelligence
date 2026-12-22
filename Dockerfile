@@ -26,7 +26,8 @@ USER app
 ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 HF_HOME=/app/models
 
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
+# Long start period: the first start downloads the embedding model before it reports ready.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15m \
     CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/readyz', timeout=4)"
 
 # One worker: the login throttle and the audit log lock live in the process.

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import threading
+import time
 from dataclasses import replace
 
 import pytest
@@ -169,3 +171,33 @@ def test_not_ready_when_the_live_index_needs_a_model_this_install_lacks(tmp_path
     assert client.get("/readyz").status_code == 503
     monkeypatch.setattr("docintel.api.app.find_spec", lambda name: object())
     assert client.get("/readyz").status_code == 200
+
+
+def wait_until_ready(client):
+    deadline = time.monotonic() + 10
+    while client.get("/readyz").status_code != 200:
+        assert time.monotonic() < deadline, "never became ready"
+        time.sleep(0.01)
+
+
+def test_not_ready_until_warm_but_alive_meanwhile(tmp_path):
+    loaded = threading.Event()
+    with make_env(tmp_path, warm=lambda: loaded.wait(10)).client as client:
+        assert client.get("/healthz").status_code == 200
+        assert client.get("/readyz").status_code == 503
+        loaded.set()
+        wait_until_ready(client)
+
+
+def test_a_failed_warm_up_is_tried_again(tmp_path, monkeypatch):
+    monkeypatch.setattr("docintel.api.app.WARM_RETRY_SECONDS", 0.01)
+    tries = []
+
+    def warm():
+        tries.append(1)
+        if len(tries) < 3:
+            raise OSError("no index yet")
+
+    with make_env(tmp_path, warm=warm).client as client:
+        wait_until_ready(client)
+    assert len(tries) == 3

@@ -5,7 +5,8 @@ import json
 import logging
 import secrets
 import threading
-from collections.abc import Collection
+from collections.abc import Callable, Collection
+from contextlib import asynccontextmanager
 from functools import lru_cache
 from importlib.util import find_spec
 from typing import Annotated, Protocol
@@ -35,6 +36,7 @@ RESULT_NAMES = ("scan", "hypotheses", "extraction", "acl_audit", "nightly")
 AUDIT_FIELDS = ("checked", "candidate_leaks", "result_leaks", "control_caught")
 ADDRESS_HEADER = "X-Client-Address"
 SECRET_HEADER = "X-Proxy-Secret"
+WARM_RETRY_SECONDS = 10.0
 
 log = logging.getLogger(__name__)
 _oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
@@ -60,10 +62,34 @@ def create_app(
     *,
     metrics_token: str | None = None,
     reserved_names: Collection[str] = (),
+    warm: Callable[[], object] | None = None,
 ) -> FastAPI:
     """`reserved_names` cannot be self-registered, and nor can any name the index or the
-    restrictions mention: access rules may already name them."""
-    app = FastAPI(title="doc-intelligence")
+    restrictions mention: access rules may already name them.
+
+    `warm` does the slow loading. It runs once the server starts, beside it, and `/readyz`
+    refuses until it has succeeded. A failure (no index yet, no network) is tried again."""
+    warmed, stopping = threading.Event(), threading.Event()
+
+    def warm_up() -> None:
+        while not stopping.is_set():
+            try:
+                warm()
+            except Exception as exc:
+                log.warning("warm-up failed, will retry: %r", exc)
+                stopping.wait(WARM_RETRY_SECONDS)
+            else:
+                warmed.set()
+                return
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        if warm is not None:
+            threading.Thread(target=warm_up, name="warm-up", daemon=True).start()
+        yield
+        stopping.set()
+
+    app = FastAPI(title="doc-intelligence", lifespan=lifespan)
     metrics = Metrics(CollectorRegistry())
     # Added last is outermost: the guard must see a request before it is logged or counted.
     app.add_middleware(ObservabilityMiddleware, metrics=metrics)
@@ -286,6 +312,8 @@ def create_app(
 
     @app.get("/readyz")
     def readyz():
+        if warm is not None and not warmed.is_set():
+            return JSONResponse({"status": "not ready"}, 503)
         try:
             service.restrictions_fingerprint()
             current = service.current_version()
@@ -345,12 +373,18 @@ def build_app() -> FastAPI:
 
     configure_logging()
     settings = get_settings()
-    embed_on_one_thread()
+    service = IndexQueryService(settings.index_dir, _embedder_for)
+
+    def warm() -> None:
+        embed_on_one_thread()  # imports torch, so it is slow too
+        service.warm()
+
     return create_app(
-        IndexQueryService(settings.index_dir, _embedder_for),
+        service,
         UserStore(settings.users_path),
         build_answerer(settings),
         settings,
         metrics_token=settings.metrics_token or None,
         reserved_names={u.user_id for u in generate_users(0)},
+        warm=warm,
     )
