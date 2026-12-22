@@ -74,10 +74,21 @@ def hypotheses_table(data: dict) -> str:
 
 
 def acl_table(data: dict) -> str:
-    """Every field of the audit report; lists and maps are shown by their size."""
+    pairs = data["pairs"]
     return _table(
-        ["Measure", "Value"],
-        [[key.replace("_", " "), _cell(data[key])] for key in sorted(data)],
+        ["Check", "Result"],
+        [
+            ["Queries checked", f"{data['checked']:,}"],
+            ["Forbidden chunks in a candidate set", data["candidate_leaks"]],
+            ["Forbidden chunks in a result", data["result_leaks"]],
+            ["Planted hole in the filter caught", _cell(data["control_caught"])],
+            ["recall@10, filter before ranking", f"{data['recall_at_10_filter_before']:.3f}"],
+            ["recall@10, filter afterwards", f"{data['recall_at_10_filter_after']:.3f}"],
+            [
+                "Fewer than 10 results only because of filtering afterwards",
+                f"{data['short_lists_filter_after']} of {pairs} user and question pairs",
+            ],
+        ],
     )
 
 

@@ -24,12 +24,15 @@ README = """# Sample
 
 ## Access control
 <!-- generated:acl_audit:start -->
-| Measure | Value |
+| Check | Result |
 |---|---|
-| candidate leaks | 0 |
-| checked | 320 |
-| examples | 0 items |
-| passed | yes |
+| Queries checked | 8,320 |
+| Forbidden chunks in a candidate set | 0 |
+| Forbidden chunks in a result | 0 |
+| Planted hole in the filter caught | yes |
+| recall@10, filter before ranking | 0.900 |
+| recall@10, filter afterwards | 0.850 |
+| Fewer than 10 results only because of filtering afterwards | 7 of 40 user and question pairs |
 <!-- generated:acl_audit:end -->
 
 ## Extraction
@@ -82,7 +85,16 @@ def results(tmp_path):
     files = {
         "scan": scan,
         "hypotheses": {"hypotheses": decisions},
-        "acl_audit": {"checked": 320, "candidate_leaks": 0, "examples": [], "passed": True},
+        "acl_audit": {
+            "checked": 8320,
+            "candidate_leaks": 0,
+            "result_leaks": 0,
+            "control_caught": True,
+            "pairs": 40,
+            "recall_at_10_filter_before": 0.9,
+            "recall_at_10_filter_after": 0.85,
+            "short_lists_filter_after": 7,
+        },
         "extraction": {"conditions": {"markdown": {"a": [1, 0, 0], "b": [2, 0, 0]}}},
     }
     for name, data in files.items():
