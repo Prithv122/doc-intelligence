@@ -26,6 +26,8 @@ toolbarMode = "minimal"
 showErrorDetails = "none"
 
 [server]
+# This machine only. docker-compose.yml opens it inside the container.
+address = "127.0.0.1"
 maxUploadSize = 1
 
 [browser]

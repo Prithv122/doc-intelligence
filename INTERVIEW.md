@@ -1,33 +1,50 @@
-# Interview Prep — {{PROJECT_NAME}}
-
-**Five questions, five answers.** An unanswered question means this project is not shipped.
-
-If you can't answer one, you don't understand that part of your own project yet — go back and understand it. This file is the difference between a portfolio that survives a technical screen and one that collapses in it.
-
----
+# Interview prep: document intelligence platform
 
 ### Q1. Walk me through the architecture in 90 seconds.
 
-_A:_
+Two halves that share a file format and no code. The build half turns markdown or page images into chunks,
+attaches an access rule to every chunk, and writes a numbered index version that is never edited. The question
+half signs the user in, looks up their groups on the server, works out which chunks they may read, and only
+then ranks. A nightly job builds a new version beside the live one, runs a leak audit and a recall check on
+it, and makes it live only if both pass.
 
-### Q2. Why did you choose ___ over ___?
+### Q2. Why filter before ranking instead of dropping forbidden results afterwards?
 
-_A:_
+Three reasons. Dropping results afterwards leaves short lists: on my grid, more than half of the user and
+question pairs that had something to find came back with fewer than ten results only for that reason. A bug in
+the late filter shows a forbidden passage directly, while here it never enters the candidate set, which is
+what the audit checks. And hidden text can still shape the order.
 
-### Q3. What's the weakest part of this, and what would break first under load?
+### Q3. You excluded forbidden chunks and the audit passed. What was still leaking?
 
-_A:_
+Word rarity. BM25 gives rare words more weight, and I counted rarity over every chunk. A reviewer asked for two
+passages they could read, repeated one query word until they swapped places, and the number of repeats needed
+showed how many hidden chunks held the word. Now rarity is counted per query over the chunks that user may
+read, and average length is a constant. The test builds two indexes that differ only in hidden text and
+requires the same results, order and scores.
 
-### Q4. How do you know it works? What did you measure, and against what baseline?
+### Q4. How do you score retrieval on a page that OCR has garbled?
 
-_A:_
+By position, never by text. I render each document myself, so I know which characters each line came from. After
+OCR I undo the known rotation and scaling, and give each recognised line the source range of the line it sits
+on. The evidence is a source range too, so "did we find it" is an overlap of ranges. If I matched text
+instead, the worst pages would drop out of the test and OCR would look better than it is.
 
-### Q5. _<hardest technical question specific to this project — the one you'd least want to be asked>_
+### Q5. What nearly made the study wrong?
 
-_A:_
+Two faults that looked like results. A page line starting with `# ` was parsed as a heading and its paragraph
+vanished, so losing the `#` to bad OCR would have helped. And paragraph breaks were judged against the
+detector's box height, which grows on a poor scan, so paragraphs merged although every line had been read. I
+found both before scoring the test questions, by comparing paragraph counts between conditions.
 
----
+### Q6. What is the weakest part, and what breaks first under load?
 
-## 30-second pitch
+Access rules are compared chunk by chunk in Python on each query. That is fine for 22,789 chunks and not for
+two million: I would store a bitmap per group. The weakest claim is the scans, which are simulated damage on
+rendered pages, one corpus and one OCR engine.
 
-_Problem → what you built → measured outcome. Say it out loud until it's fluent._
+### Q7. Someone's access is removed while an answer is being written. What happens?
+
+Before anything is returned, the account and the restrictions are read again. If they changed, the question
+runs once more from the start. If they changed again, the user is asked to retry. If the restrictions file is
+missing or broken, nobody gets results, because the other choice hands withdrawn documents back.

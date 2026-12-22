@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import logging
+
 import httpx
+
+log = logging.getLogger(__name__)
 
 
 class ApiError(Exception):
@@ -31,6 +35,7 @@ class Api:
         try:
             reply = self.http.request(method, path, headers=headers, **kwargs)
         except httpx.HTTPError as exc:
+            log.warning("%s %s%s failed: %r", method, self.http.base_url, path, exc)
             raise ApiError("Cannot reach the service. Try again in a moment.") from exc
         if reply.status_code == 401 and token:
             raise SignedOut("Your session has ended. Sign in again.")
