@@ -4,6 +4,7 @@ from subprocess import CalledProcessError, CompletedProcess
 
 import pytest
 
+from docintel.index_format import validate_version
 from docintel.orchestrate import jobs
 
 
@@ -16,7 +17,10 @@ def test_jobs_run_the_cli_and_fail_loudly():
 
     jobs.build_index(run=run)
     jobs.nightly_eval(run=run)
-    assert [c[0][-2:] for c in calls] == [["index", "build"], ["eval", "nightly"]]
+    built, checked = (c[0] for c in calls)
+    assert built[1:3] == ["index", "build"] and "--no-current" in built
+    assert validate_version(built[built.index("--version") + 1])
+    assert checked[1:] == ["eval", "nightly", "--latest", "--promote"]
     assert all(check for _, check in calls)
 
     def failing(args, check):

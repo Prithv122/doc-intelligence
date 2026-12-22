@@ -15,7 +15,7 @@ import streamlit as st
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from ui_client import Api, ApiError, SignedOut
+from ui_client import Api, ApiError, SignedOut, forwarding_headers
 from ui_format import (
     audit_verdict,
     escape_markdown,
@@ -36,7 +36,9 @@ ARMS = {
 def api() -> Api:
     if "api" not in st.session_state:
         url = os.environ.get("DOCINTEL_API_URL", "http://127.0.0.1:8000")
-        st.session_state["api"] = Api(httpx.Client(base_url=url, timeout=15.0))
+        secret = os.environ.get("DOCINTEL_PROXY_SECRET")
+        headers = forwarding_headers(st.context.ip_address, secret)
+        st.session_state["api"] = Api(httpx.Client(base_url=url, timeout=15.0, headers=headers))
     return st.session_state["api"]
 
 

@@ -8,13 +8,16 @@ from __future__ import annotations
 
 import subprocess
 from collections.abc import Callable
+from datetime import UTC, datetime
 
 Runner = Callable[..., object]
 
 
 def build_index(run: Runner = subprocess.run) -> None:
-    run(["docintel", "index", "build"], check=True)
+    """Built beside the live version. It goes live only if the evaluation passes."""
+    name = f"nightly-{datetime.now(UTC):%Y%m%d-%H%M%S}"
+    run(["docintel", "index", "build", "--version", name, "--no-current"], check=True)
 
 
 def nightly_eval(run: Runner = subprocess.run) -> None:
-    run(["docintel", "eval", "nightly"], check=True)
+    run(["docintel", "eval", "nightly", "--latest", "--promote"], check=True)

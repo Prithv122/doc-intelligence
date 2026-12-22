@@ -32,6 +32,7 @@ class Reply:
 Answerer = Callable[[str, Sequence[Hit]], Reply]
 
 PASSAGES_NOTICE = "No written answer is produced on this server. Read the passages below."
+BUSY_NOTICE = "The answer model is busy. The passages below are complete."
 UNAVAILABLE_NOTICE = "The answer model is not available. The passages below are complete."
 UNCHECKED_NOTICE = "The model's reply could not be checked, so it is not shown."
 UNCITED_NOTICE = "This answer cites none of the passages. Check it against them."
@@ -75,8 +76,11 @@ def llm_answerer(provider: LLMProvider) -> Answerer:
             return Reply(None, UNAVAILABLE_NOTICE)
         if result.refusal_reason == "provider_error":
             return Reply(None, UNAVAILABLE_NOTICE)
-        if result.refused and result.refusal_reason != "model":
-            return Reply(None, UNCHECKED_NOTICE)
+        if result.refused:
+            if result.refusal_reason != "model":
+                return Reply(None, UNCHECKED_NOTICE)
+            # A refusing model can still write anything into the answer field.
+            return Reply(rag.REFUSAL_TEXT, "")
         return Reply(result.clean_text, UNCITED_NOTICE if result.uncited else "")
 
     return answer

@@ -5,6 +5,7 @@ import pytest
 
 from docintel.acl import (
     Restriction,
+    RestrictionsError,
     RestrictionStore,
     UserStore,
     allowed,
@@ -86,7 +87,7 @@ def test_writes_leave_no_temp_files(tmp_path):
     store = UserStore(tmp_path / "users.json")
     for i in range(5):
         store.add_user(f"u{i}", "U", "h")
-    assert [p.name for p in tmp_path.iterdir()] == ["users.json"]
+    assert {p.name for p in tmp_path.iterdir()} == {"users.json", "users.json.lock"}
 
 
 def test_generated_users_cover_the_four_access_shapes():
@@ -138,7 +139,10 @@ def test_unknown_tool_is_readable_by_nobody():
 def test_restrictions_are_reread_and_written_atomically(tmp_path):
     path = tmp_path / "restrictions.json"
     store = RestrictionStore(path)
-    assert dict(store.snapshot().rules) == {} and store.snapshot().fingerprint == "none"
+    with pytest.raises(RestrictionsError):
+        store.snapshot()
+    assert store.create() and not store.create()
+    assert dict(store.snapshot().rules) == {}
     RestrictionStore(path).restrict("d/a", allow_groups=["g"])  # another process
     first = store.snapshot()
     assert first.rules["d/a"] == Restriction(frozenset({"g"}))
@@ -147,7 +151,7 @@ def test_restrictions_are_reread_and_written_atomically(tmp_path):
     store.clear("d/b")
     store.clear("never-listed")
     assert store.snapshot().fingerprint == first.fingerprint
-    assert [p.name for p in tmp_path.iterdir()] == ["restrictions.json"]
+    assert {p.name for p in tmp_path.iterdir()} == {"restrictions.json", "restrictions.json.lock"}
 
 
 @pytest.mark.parametrize("kwargs", [{"doc_id": ""}, {"doc_id": "d", "allow_groups": "duckdb"}])

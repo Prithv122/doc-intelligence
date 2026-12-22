@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import uuid
 from dataclasses import dataclass, field
 
 import bcrypt
@@ -13,6 +14,7 @@ from docintel.api import create_app
 from docintel.api.answer import passages_only
 from docintel.config import Settings
 from docintel.contracts import Hit, IndexManifest, Principal, QueryResult
+from docintel.index_format import UnknownVersionError
 
 SECRET = "t" * 40
 PASSWORD = "correct-horse-battery"
@@ -32,6 +34,7 @@ class Record:
     display_name: str
     password_hash: str
     groups: set[str] = field(default_factory=lambda: {"public"})
+    account_id: str = field(default_factory=lambda: uuid.uuid4().hex)
 
 
 class FakeUsers:
@@ -65,8 +68,18 @@ CORPUS = [
 class FakeService:
     def __init__(self):
         self.pins: list[str | None] = []
+        self.fingerprint = "r0"
+        self.named: set[str] = set()
+
+    def restrictions_fingerprint(self):
+        return self.fingerprint
+
+    def named_users(self):
+        return self.named
 
     def query(self, question, principal, *, arm="hybrid_score_weighted", k=5, pin=None):
+        if pin not in (None, "v1", "v2"):
+            raise UnknownVersionError(pin)
         self.pins.append(pin)
         words = question.lower().split()
         allowed = [h for h, groups in CORPUS if groups & principal.groups]
@@ -115,8 +128,10 @@ class Env:
         return [json.loads(line) for line in text.splitlines()]
 
 
-def make_env(tmp_path, service=None, answerer=passages_only, **kwargs):
+def make_env(tmp_path, service=None, answerer=passages_only, settings=None, **kwargs):
+    tmp_path.mkdir(exist_ok=True)
     settings = Settings(
+        **(settings or {}),
         _env_file=None,
         jwt_secret_key=SECRET,
         audit_log=tmp_path / "logs" / "audit.jsonl",

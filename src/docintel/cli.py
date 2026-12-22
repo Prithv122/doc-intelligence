@@ -37,10 +37,10 @@ def _embedder(name: str):
     return SentenceTransformerEmbedder(name)
 
 
-def _service(index_dir: Path, embedder):
+def _service(index_dir: Path, embedder, version: str | None = None):
     from docintel.query_pipeline import IndexQueryService
 
-    return IndexQueryService(index_dir, lambda _manifest: embedder)
+    return IndexQueryService(index_dir, lambda _manifest: embedder, version=version)
 
 
 def _fixture_inputs():
@@ -101,6 +101,23 @@ def _restrictions(index_dir: Path):
     return RestrictionStore(index_dir / RESTRICTIONS_FILE)
 
 
+def acl_init(args) -> int:
+    wrote = _restrictions(args.index_dir).create()
+    print("created an empty restrictions file" if wrote else "already there, left as it is")
+    return 0
+
+
+def _change_restrictions(change) -> int:
+    from docintel.acl import RestrictionsError
+
+    try:
+        change()
+    except RestrictionsError as exc:
+        print(exc, file=sys.stderr)
+        return 2
+    return 0
+
+
 def acl_restrict(args) -> int:
     from docintel import index_format
 
@@ -108,20 +125,27 @@ def acl_restrict(args) -> int:
     known: set[str] = set()
     for manifest in index_format.list_versions(args.index_dir):
         path = args.index_dir / manifest.version / "chunks.jsonl"
-        known |= {
-            json.loads(line)["doc_id"] for line in path.read_text(encoding="utf-8").splitlines()
-        }
+        try:
+            text = path.read_text(encoding="utf-8")
+            known |= {json.loads(line)["doc_id"] for line in text.splitlines()}
+        except (OSError, ValueError, KeyError) as exc:
+            print(f"warning: cannot read {path}: {type(exc).__name__}", file=sys.stderr)
     if args.doc_id not in known:
-        print(f"{args.doc_id!r} is not in any index version", file=sys.stderr)
-        return 2
-    _restrictions(args.index_dir).restrict(args.doc_id, allow_groups=args.group)
-    print(f"{args.doc_id}: only {args.group}" if args.group else f"{args.doc_id}: withdrawn")
-    return 0
+        unsure = f"{args.doc_id!r} is not in any index version that can be read"
+        if not args.force:
+            print(f"{unsure}; to restrict it anyway, add --force", file=sys.stderr)
+            return 2
+        print(f"warning: {unsure}", file=sys.stderr)
+    code = _change_restrictions(
+        lambda: _restrictions(args.index_dir).restrict(args.doc_id, allow_groups=args.group)
+    )
+    if not code:
+        print(f"{args.doc_id}: only {args.group}" if args.group else f"{args.doc_id}: withdrawn")
+    return code
 
 
 def acl_clear(args) -> int:
-    _restrictions(args.index_dir).clear(args.doc_id)
-    return 0
+    return _change_restrictions(lambda: _restrictions(args.index_dir).clear(args.doc_id))
 
 
 def acl_audit(args) -> int:
@@ -427,13 +451,16 @@ def eval_nightly(args) -> int:
     from docintel.evalx.nightly import run_nightly
     from docintel.evalx.retrieval import ChunkSpan
 
-    version = index_format.read_current(args.index_dir)
+    if args.latest:
+        version = index_format.list_versions(args.index_dir)[-1].version
+    else:
+        version = index_format.read_current(args.index_dir)
     index = index_format.load_index(args.index_dir, version)
     embedder = RememberedQueries(_embedder(index.manifest.embed_model))
     questions = [q for q in load_questions(study.QUESTIONS) if q.is_answerable]
     people = [u.principal() for u in generate_users(ACL_SEED)]
     code = run_nightly(
-        _service(args.index_dir, embedder),
+        _service(args.index_dir, embedder, version),
         next(p for p in people if p.user_id == "ada"),
         questions,
         [ChunkSpan(c.chunk_id, c.doc_id, c.start, c.end) for c in index.chunks],
@@ -443,7 +470,10 @@ def eval_nightly(args) -> int:
         acls=generate_acls(index.chunks, ACL_SEED),
     )
     report = json.loads((args.results / "nightly.json").read_text(encoding="utf-8"))
-    print(f"{report['status']} (exit {code})", report.get("error", ""))
+    print(f"{version}: {report['status']} (exit {code})", report.get("error", ""))
+    if args.promote and code == 0:
+        index_format.set_current(args.index_dir, version)
+        print(f"current version is {version}")
     return code
 
 
@@ -504,8 +534,10 @@ def parser() -> argparse.ArgumentParser:
     p = command(acl, "restrict", acl_restrict, "narrow a document now, for every version")
     p.add_argument("doc_id")
     p.add_argument("--group", action="append", default=[], help="no --group withdraws it")
+    p.add_argument("--force", action="store_true", help="restrict an id no version confirms")
     p = command(acl, "clear", acl_clear, "remove a live restriction")
     p.add_argument("doc_id")
+    command(acl, "init", acl_init, "create an empty restrictions file if there is none")
 
     users = group("users", "demo accounts")
     p = command(users, "seed", users_seed, "create the six synthetic users")
@@ -544,6 +576,10 @@ def parser() -> argparse.ArgumentParser:
     evaluate = group("eval", "regression checks")
     p = command(evaluate, "nightly", eval_nightly, "leak audit plus recall gate; exit 1 on either")
     p.add_argument("--baseline", type=Path, default=BASELINE)
+    p.add_argument(
+        "--latest", action="store_true", help="check the newest, not the live one"
+    )
+    p.add_argument("--promote", action="store_true", help="make it the live version if it passes")
 
     p = command(groups, "report", report_readme, "write the README tables from results/")
     p.add_argument("--check", action="store_true", help="exit 1 if they are out of date")

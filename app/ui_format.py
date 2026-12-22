@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
+_BARE_LINK = re.compile(r"www(?=\.)|https?(?=://)", re.IGNORECASE)
 _SPECIAL = re.compile(r"([\\`*_{}\[\]()#+\-.!|<>~$:&=])")
 
 CONDITION_LABELS = {
@@ -20,6 +21,8 @@ PRIMARY_ARM = "hybrid_score_weighted"
 
 def escape_markdown(text: str) -> str:
     """Make corpus text inert where the interface parses markdown."""
+    # Bare web addresses become links even when escaped; a zero-width space stops that.
+    text = _BARE_LINK.sub("\\g<0>\u200b", text)
     return _SPECIAL.sub(r"\\\1", text).replace("\n", " ")
 
 

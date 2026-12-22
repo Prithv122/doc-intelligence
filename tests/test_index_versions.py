@@ -106,7 +106,8 @@ def test_interrupted_build_is_invisible(tmp_path, documents, monkeypatch):
     assert index_format.read_current(tmp_path) == "v1"
     with pytest.raises(index_format.UnknownVersionError):
         index_format.load_index(tmp_path, "v2")
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["CURRENT", "v1"]
+    left = sorted(p.name for p in tmp_path.iterdir())
+    assert left == ["CURRENT", "restrictions.json", "restrictions.json.lock", "v1"]
 
 
 def test_pinned_ranking_survives_a_rebuild(tmp_path, documents, principals):

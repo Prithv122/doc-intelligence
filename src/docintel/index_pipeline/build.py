@@ -9,10 +9,11 @@ from pathlib import Path
 import numpy as np
 
 from docintel import index_format
-from docintel._vendor.rag.bm25 import BM25Index
 from docintel._vendor.rag.chunking import CHUNKERS, USES_BREADCRUMB, Chunk, chunk_corpus
 from docintel._vendor.rag.dense import DenseIndex, Embedder, l2_normalise
 from docintel.contracts import ChunkACL, Document, IndexManifest
+
+from .lexical import build_weights
 
 AclsFor = Callable[[Sequence[Chunk]], Mapping[str, ChunkACL]]
 
@@ -107,7 +108,7 @@ def _build(
         version=version,
         chunks=chunks,
         acls=rules,
-        bm25=BM25Index.build(ids, texts),
+        bm25=build_weights(ids, texts),
         dense=DenseIndex(
             ids, _vectors(texts, embedder, precomputed or {}), model_name=embedder.name
         ),

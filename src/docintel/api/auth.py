@@ -33,6 +33,7 @@ class UserRecord(Protocol):
     user_id: str
     display_name: str
     password_hash: str
+    account_id: str
 
 
 class UserStore(Protocol):
@@ -69,22 +70,21 @@ def check_password(password: str, hashed: str) -> bool:
 
 # The vendored token functions read the global settings; these use the injected ones and
 # also insist that a token carries an expiry.
-def create_token(user_id: str, settings: Settings) -> str:
+def create_token(user_id: str, account_id: str, settings: Settings) -> str:
     expires = datetime.now(UTC) + timedelta(minutes=settings.access_token_expire_minutes)
-    return jwt.encode(
-        {"sub": user_id, "exp": expires}, settings.jwt_secret_key, algorithm=settings.jwt_algorithm
-    )
+    claims = {"sub": user_id, "aid": account_id, "exp": expires}
+    return jwt.encode(claims, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
 
 
-def read_token(token: str, settings: Settings) -> str | None:
-    """The user id a valid token was issued to, else None."""
+def read_token(token: str, settings: Settings) -> tuple[str, str] | None:
+    """The user id and account id a valid token was issued to, else None."""
     try:
         claims = jwt.decode(
             token,
             settings.jwt_secret_key,
             algorithms=[settings.jwt_algorithm],
-            options={"require": ["sub", "exp"]},
+            options={"require": ["sub", "aid", "exp"]},
         )
-        return claims["sub"]
+        return claims["sub"], str(claims["aid"])
     except jwt.PyJWTError:
         return None

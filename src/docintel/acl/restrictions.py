@@ -8,8 +8,9 @@ the document from everyone.
 
     {"<doc_id>": {"allow_groups": [...], "allow_users": [...]}}
 
-A file that cannot be read or understood stops every query. Ignoring it, or any entry in
-it, could hand out what someone meant to withdraw.
+A file that is missing, or cannot be read or understood, stops every query. Ignoring it,
+or any entry in it, could hand out what someone meant to withdraw. No restrictions is an
+empty object, written by an index build or by `docintel acl init`.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ import numpy as np
 
 from docintel.contracts import Principal
 
-from .files import atomic_write, retry_while_busy
+from .files import atomic_write, file_lock, retry_while_busy
 from .rules import allowed
 
 RESTRICTIONS_FILE = "restrictions.json"
@@ -64,13 +65,13 @@ def restriction_mask(
 
 
 class RestrictionStore:
-    """Thread-safe within a process. Writers in two processes at once are not coordinated."""
+    """Safe across threads and processes: changes take a file lock, reads need none."""
 
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
         self._lock = threading.RLock()
         self._raw: bytes | None = None
-        self._current = Restrictions(MappingProxyType({}), _fingerprint(None))
+        self._current: Restrictions | None = None
 
     def snapshot(self) -> Restrictions:
         """Raises `RestrictionsError` rather than return anything it is unsure of."""
@@ -78,14 +79,25 @@ class RestrictionStore:
             try:
                 raw = retry_while_busy(self.path.read_bytes)
             except FileNotFoundError:
-                raw = None
+                raise RestrictionsError(
+                    f"no {self.path}: if nothing should be restricted, create it with "
+                    f'`docintel acl init --index-dir "{self.path.parent}"`'
+                ) from None
             except OSError as exc:
                 raise RestrictionsError(f"cannot read {self.path}: {exc}") from exc
             if raw != self._raw:
-                rules = {} if raw is None else self._parse(raw)
+                rules = self._parse(raw)
                 self._current = Restrictions(MappingProxyType(rules), _fingerprint(raw))
                 self._raw = raw
             return self._current
+
+    def create(self) -> bool:
+        """Writes an empty file unless there already is one. True if it wrote."""
+        with self._lock, file_lock(self.path):
+            if self.path.exists():
+                return False
+            self._save({})
+            return True
 
     def restrict(
         self,
@@ -100,14 +112,14 @@ class RestrictionStore:
             raise ValueError("doc_id must not be empty")
         if isinstance(allow_groups, str) or isinstance(allow_users, str):
             raise ValueError("allow_groups and allow_users take a collection of names")
-        with self._lock:
+        with self._lock, file_lock(self.path):
             rules = dict(self.snapshot().rules)
             rules[doc_id] = Restriction(frozenset(allow_groups), frozenset(allow_users))
             self._save(rules)
 
     def clear(self, doc_id: str) -> None:
         """Removes the restriction, leaving each version's own rules."""
-        with self._lock:
+        with self._lock, file_lock(self.path):
             rules = dict(self.snapshot().rules)
             if rules.pop(doc_id, None) is not None:
                 self._save(rules)
@@ -147,5 +159,5 @@ class RestrictionStore:
         atomic_write(self.path, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
 
 
-def _fingerprint(raw: bytes | None) -> str:
-    return "none" if raw is None else hashlib.sha256(raw).hexdigest()
+def _fingerprint(raw: bytes) -> str:
+    return hashlib.sha256(raw).hexdigest()

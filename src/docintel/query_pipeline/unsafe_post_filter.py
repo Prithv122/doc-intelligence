@@ -14,6 +14,7 @@ from docintel.acl import allowed_mask
 from docintel.contracts import Principal
 from docintel.index_format import LoadedIndex
 
+from .lexical import lexical_scores
 from .ranking import ARMS, id_order, rank
 
 
@@ -29,13 +30,14 @@ def post_filter_query(
     """Chunk ids only, so the output cannot be mistaken for a `QueryResult`."""
     ids = index.bm25.chunk_ids
     lexical, dense = ARMS[arm]
+    everything = np.arange(len(ids))  # statistics over every chunk, as this design would
     ranked, _ = rank(
         arm,
         ids,
         id_order(ids),
-        index.bm25.scores(question) if lexical else None,
+        lexical_scores(index.bm25, question, everything) if lexical else None,
         index.dense.scores_for_vector(embedder.encode_query(question)) if dense else None,
-        np.arange(len(ids)),
+        everything,
         k,
     )
     readable = {ids[i] for i in np.flatnonzero(allowed_mask(principal, ids, index.acls))}

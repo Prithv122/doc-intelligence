@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import logging
 import threading
 import time
 from collections import OrderedDict
@@ -12,16 +14,20 @@ from pathlib import Path
 import numpy as np
 
 from docintel import index_format
-from docintel._vendor.rag.dense import Embedder
+from docintel._vendor.rag.dense import Embedder, l2_normalise
 from docintel.acl import (
     RESTRICTIONS_FILE,
+    RestrictionsError,
     RestrictionStore,
     allowed_mask,
     restriction_mask,
 )
 from docintel.contracts import Hit, IndexManifest, Principal, QueryResult
 
+from .lexical import lexical_scores
 from .ranking import ARMS, id_order, rank
+
+log = logging.getLogger(__name__)
 
 
 @dataclass(frozen=True)
@@ -44,7 +50,10 @@ class IndexQueryService:
         embedder_for: Callable[[IndexManifest], Embedder],
         *,
         cache_size: int = 2,
+        version: str | None = None,
     ) -> None:
+        """`version` answers from that version instead of the live one, to check it first."""
+        self._fixed_version = version
         self.index_dir = Path(index_dir)
         self._embedder_for = embedder_for
         self._cache_size = cache_size
@@ -52,6 +61,8 @@ class IndexQueryService:
         self._lock = threading.Lock()
         self._loading: dict[str, threading.Lock] = {}
         self._restrictions = RestrictionStore(self.index_dir / RESTRICTIONS_FILE)
+        self._encoding = threading.Lock()  # embedding models are not safe to share
+        self._rule_names: dict[tuple, frozenset[str]] = {}
 
     def query(
         self,
@@ -69,9 +80,10 @@ class IndexQueryService:
             raise ValueError(f"unknown arm {arm!r}; expected one of {sorted(ARMS)}")
         if k <= 0:
             raise ValueError("k must be positive")
-        # Read first, so a broken file refuses the query whoever is asking.
-        restrictions = self._restrictions.snapshot()
         version = self._version(self.current_version() if pin is None else pin)
+        # Read after a load, which can be slow, so a cut made meanwhile applies. A broken
+        # file refuses the query whoever is asking.
+        restrictions = self._restrictions.snapshot()
         index = version.index
         ids = index.bm25.chunk_ids
 
@@ -87,10 +99,8 @@ class IndexQueryService:
                 arm,
                 ids,
                 version.tie_order,
-                index.bm25.scores(question) if lexical else None,
-                index.dense.scores_for_vector(version.embedder.encode_query(question))
-                if dense
-                else None,
+                lexical_scores(index.bm25, question, eligible) if lexical else None,
+                self._dense_scores(version, question, eligible) if dense else None,
                 eligible,
                 k,
             )
@@ -113,11 +123,56 @@ class IndexQueryService:
         return index_format.list_versions(self.index_dir)
 
     def current_version(self) -> str:
-        return index_format.read_current(self.index_dir)
+        return self._fixed_version or index_format.read_current(self.index_dir)
 
     def restrictions_fingerprint(self) -> str:
         """For keying cached answers. Changes when the live restrictions do."""
         return self._restrictions.snapshot().fingerprint
+
+    def named_users(self) -> frozenset[str]:
+        """Every user any version's rules or the restrictions name, casefolded. A new
+        account must not take one of these names and with it the access."""
+        names = {u for r in self._restrictions.snapshot().rules.values() for u in r.allow_users}
+        for path in index_format.rule_files(self.index_dir):
+            try:
+                stat = path.stat()
+                key = (path, stat.st_mtime_ns, stat.st_size)
+                if key not in self._rule_names:
+                    self._rule_names[key] = frozenset(
+                        user
+                        for line in path.read_bytes().splitlines()
+                        for user in json.loads(line)["allow_users"]
+                    )
+                names |= self._rule_names[key]
+            except (OSError, ValueError, KeyError, TypeError) as exc:
+                log.warning("cannot read %s: %s", path, type(exc).__name__)
+        return frozenset(name.casefold() for name in names)
+
+    def _dense_scores(self, version: _Version, question: str, eligible: np.ndarray) -> np.ndarray:
+        with self._encoding:
+            vector = version.embedder.encode_query(question)
+        dense = version.index.dense
+        # Multiplying the eligible rows alone: over the whole matrix, the position of a row
+        # can change the last bit of its score, and position depends on forbidden rows.
+        scores = np.zeros(len(dense.chunk_ids), dtype=np.float32)
+        scores[eligible] = dense.vectors[eligible] @ l2_normalise(
+            np.asarray(vector, dtype=np.float32).reshape(-1)
+        )
+        return scores
+
+    def _warn_unmatched(self, name: str, doc_ids: list[str]) -> None:
+        try:
+            listed = set(self._restrictions.snapshot().rules)
+        except RestrictionsError:
+            return  # the query that asked for this load is about to refuse
+        unmatched = sorted(listed - set(doc_ids))
+        if unmatched:
+            log.warning(
+                "version %s: %d restricted ids match no document in it: %s",
+                name,
+                len(unmatched),
+                unmatched[:10],
+            )
 
     def _version(self, name: str) -> _Version:
         with self._lock:
@@ -151,10 +206,12 @@ class IndexQueryService:
                 f"({manifest.embed_dim}), not {embedder.name} ({embedder.dim})"
             )
         ids = index.bm25.chunk_ids
+        doc_ids = [c.doc_id for c in index.chunks]
+        self._warn_unmatched(name, doc_ids)
         return _Version(
             index,
             embedder,
             id_order(ids),
             {c: i for i, c in enumerate(ids)},
-            [c.doc_id for c in index.chunks],
+            doc_ids,
         )

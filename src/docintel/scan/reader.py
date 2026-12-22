@@ -17,7 +17,10 @@ RECOGNISER = "PP-OCRv5_mobile_rec"
 
 
 class PaddleReader:
-    """PP-OCRv5 mobile. Orientation and unwarping stages are off: pages are near upright."""
+    """PP-OCRv5 mobile on ONNX Runtime, one thread, so a machine runs one process per core.
+
+    Paddle's own CPU kernels took over ten times as long per page here. Orientation and
+    unwarping stages are off: pages are near upright."""
 
     def __init__(self) -> None:
         self._engine = None
@@ -25,7 +28,7 @@ class PaddleReader:
     @cached_property
     def name(self) -> str:
         """Part of the cache key, so two engine versions never mix in one run."""
-        found = "+".join(f"{p}={version(p)}" for p in ("paddleocr", "paddlex", "paddlepaddle"))
+        found = "+".join(f"{p}={version(p)}" for p in ("paddleocr", "paddlex", "onnxruntime"))
         return f"paddle:{DETECTOR}+{RECOGNISER}:{found}"
 
     def read(self, image: np.ndarray) -> list[TextLine]:
@@ -39,6 +42,8 @@ class PaddleReader:
                 use_doc_orientation_classify=False,
                 use_doc_unwarping=False,
                 use_textline_orientation=False,
+                engine="onnxruntime",
+                engine_config={"intra_op_num_threads": 1},
             )
         if image.ndim == 2:
             image = np.stack([image] * 3, axis=-1)

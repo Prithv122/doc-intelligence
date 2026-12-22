@@ -23,7 +23,17 @@ class Settings(BaseSettings):
     audit_log: Path = Path("logs/audit.jsonl")
 
     metrics_token: str | None = None
-    """When set, `/metrics` needs it as a bearer token. Unset leaves `/metrics` open."""
+    """When set, `/metrics` needs it as a bearer token."""
+    metrics_anonymous: bool = False
+    """Without a token, `/metrics` is refused unless this allows anyone to read it."""
+
+    proxy_secret: str | None = None
+    """Shared with the web app. A request carrying it may name the browser's address, which
+    the login and registration limits then use."""
+
+    query_in_flight_per_user: int = Field(default=2, ge=1)
+    answer_concurrency: int = Field(default=2, ge=1)
+    """Written answers in progress at once. Further questions get passages only."""
 
     answer_provider: str = "none"
     """`none` returns the passages without a written answer; `ollama` writes one locally."""

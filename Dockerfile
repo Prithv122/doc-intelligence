@@ -16,8 +16,8 @@ COPY .streamlit ./.streamlit
 RUN uv sync --frozen --no-dev ${EXTRAS}
 
 RUN useradd --uid 10001 --create-home app \
-    && mkdir -p data index logs results \
-    && chown app data logs
+    && mkdir -p data/accounts index logs results \
+    && chown app data data/accounts logs
 USER app
 
 # The venv directly: "uv run" would sync again at start-up.

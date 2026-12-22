@@ -7,15 +7,17 @@ opaque string; hashing and checking belong to the login code.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import threading
+import uuid
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from docintel.contracts import Principal
 
-from .files import atomic_write, retry_while_busy
+from .files import atomic_write, file_lock, retry_while_busy
 
 PUBLIC_GROUP = "public"
 
@@ -27,13 +29,16 @@ class User:
     groups: frozenset[str] = frozenset()
     password_hash: str = ""
     """Empty means no password has been set; login code must refuse such a user."""
+    account_id: str = ""
+    """Random per account, and carried in its tokens: a name registered again is another
+    account."""
 
     def principal(self) -> Principal:
         return Principal(self.user_id, self.groups)
 
 
 class UserStore:
-    """Thread-safe within a process. Writers in two processes at once are not coordinated."""
+    """Safe across threads and processes: changes take a file lock, reads need none."""
 
     def __init__(self, path: Path | str) -> None:
         self.path = Path(path)
@@ -53,21 +58,22 @@ class UserStore:
         """A new account can read public material only. Groups are granted separately."""
         if not user_id:
             raise ValueError("user_id must not be empty")
-        with self._lock:
+        with self._lock, file_lock(self.path):
             users = dict(self._load())
             if user_id in users:
                 raise ValueError(f"user {user_id!r} already exists")
-            user = User(user_id, display_name, frozenset({PUBLIC_GROUP}), password_hash)
+            groups = frozenset({PUBLIC_GROUP})
+            user = User(user_id, display_name, groups, password_hash, uuid.uuid4().hex)
             users[user_id] = user
             self._save(users)
             return user
 
     def set_groups(self, user_id: str, groups: Iterable[str]) -> User:
         """Replaces the user's groups. Raises `KeyError` for an unknown user."""
-        with self._lock:
+        with self._lock, file_lock(self.path):
             users = dict(self._load())
             old = users[user_id]
-            user = User(user_id, old.display_name, frozenset(groups), old.password_hash)
+            user = replace(old, groups=frozenset(groups))
             users[user_id] = user
             self._save(users)
             return user
@@ -82,7 +88,13 @@ class UserStore:
         if raw != self._raw:
             data = json.loads(raw)["users"] if raw else {}
             self._users = {
-                uid: User(uid, row["display_name"], frozenset(row["groups"]), row["password_hash"])
+                uid: User(
+                    uid,
+                    row["display_name"],
+                    frozenset(row["groups"]),
+                    row["password_hash"],
+                    row.get("account_id") or _derived_id(row["password_hash"]),
+                )
                 for uid, row in data.items()
             }
             self._raw = raw
@@ -95,8 +107,15 @@ class UserStore:
                     "display_name": u.display_name,
                     "groups": sorted(u.groups),
                     "password_hash": u.password_hash,
+                    "account_id": u.account_id,
                 }
                 for uid, u in sorted(users.items())
             }
         }
         atomic_write(self.path, (json.dumps(data, indent=2) + "\n").encode("utf-8"))
+
+
+def _derived_id(password_hash: str) -> str:
+    """For an account stored before ids existed. The hash is salted, so it differs when the
+    name is registered again. No password means no login, and no id."""
+    return hashlib.sha256(password_hash.encode("utf-8")).hexdigest()[:32] if password_hash else ""

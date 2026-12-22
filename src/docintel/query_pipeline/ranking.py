@@ -1,7 +1,9 @@
 """The four retrieval arms over a set of eligible rows.
 
 The caller decides who is eligible. Rows outside `eligible` are dropped before anything
-is sorted, normalised or fused, so they cannot take a place in a pool or shift a score.
+is sorted, normalised or fused, so they cannot take a place in a pool. The scores passed in
+must be worked out from the eligible rows alone (see `lexical.py`): dropping a row here
+does not undo what it did to corpus statistics.
 """
 
 from __future__ import annotations

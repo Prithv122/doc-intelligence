@@ -11,12 +11,16 @@
 A version is written once. It is assembled in a hidden directory and renamed into place,
 so an interrupted build is never loadable, and it is checked as a whole when loaded, so
 parts of two builds are never served together.
+
+`format` in the manifest says what the files mean. Format 2 stores lexical weights without
+IDF; an older version cannot be loaded and has to be built again.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import re
 import shutil
 import uuid
@@ -29,15 +33,18 @@ from docintel._vendor.rag.bm25 import BM25Index
 from docintel._vendor.rag.chunking import Chunk
 from docintel._vendor.rag.dense import DenseIndex
 from docintel.acl.files import atomic_write, retry_while_busy
-from docintel.acl.restrictions import RESTRICTIONS_FILE
+from docintel.acl.restrictions import RESTRICTIONS_FILE, RestrictionStore
 from docintel.contracts import ChunkACL, IndexManifest
 
 MANIFEST = "manifest.json"
 CURRENT = "CURRENT"
+FORMAT = 2
 # Lower case, because Windows would let a version called "current" take CURRENT's place.
-_RESERVED = {CURRENT.lower(), RESTRICTIONS_FILE}
+_RESERVED = {CURRENT.lower(), RESTRICTIONS_FILE, f"{RESTRICTIONS_FILE}.lock"}
 # No trailing dot: Windows drops it, which would make "v1." a second name for "v1".
 _VERSION = re.compile(r"[a-z0-9]([a-z0-9._-]{0,39}[a-z0-9_-])?")
+
+log = logging.getLogger(__name__)
 
 
 class IndexFormatError(ValueError):
@@ -141,7 +148,12 @@ def write_index(
             built_at=datetime.now(UTC).isoformat(),
             files={name: sha256_file(path) for name, path in _files(tmp).items()},
         )
-        (tmp / MANIFEST).write_bytes(json.dumps(manifest.to_dict(), indent=2).encode("utf-8"))
+        record = manifest.to_dict() | {"format": FORMAT}
+        (tmp / MANIFEST).write_bytes(json.dumps(record, indent=2).encode("utf-8"))
+        # Queries refuse an index without this file. Only the first build may write it: if it
+        # is missing later, someone's withdrawals were lost, and a build must not hide that.
+        if not _version_dirs(index_dir):
+            RestrictionStore(Path(index_dir) / RESTRICTIONS_FILE).create()
         retry_while_busy(lambda: tmp.rename(final))
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
@@ -151,13 +163,23 @@ def write_index(
 
 
 def _read_manifest(index_dir: Path, version: str) -> IndexManifest:
-    path = Path(index_dir) / validate_version(version) / MANIFEST
+    try:
+        path = Path(index_dir) / validate_version(version) / MANIFEST
+    except IndexFormatError as exc:
+        raise UnknownVersionError(str(exc)) from None
     if not path.is_file():
         raise UnknownVersionError(f"no index version {version!r}")
     try:
-        manifest = IndexManifest.from_dict(json.loads(path.read_bytes()))
-    except (ValueError, TypeError) as exc:
+        data = json.loads(path.read_bytes())
+        written = data.pop("format", 1)
+        manifest = IndexManifest.from_dict(data)
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
         raise IndexCorruptError(f"{version}: unreadable manifest") from exc
+    if written != FORMAT:
+        raise IndexFormatError(
+            f"version {version!r} has index format {written}, this code reads {FORMAT}: "
+            "build a new one with `docintel index build --version NAME`"
+        )
     if manifest.version != version:
         raise IndexCorruptError(f"{version}: manifest names version {manifest.version!r}")
     return manifest
@@ -208,14 +230,26 @@ def set_current(index_dir: Path, version: str) -> None:
     atomic_write(Path(index_dir) / CURRENT, f"{version}\n".encode())
 
 
-def list_versions(index_dir: Path) -> list[IndexManifest]:
-    """Complete versions, oldest first."""
+def _version_dirs(index_dir: Path) -> list[Path]:
     root = Path(index_dir)
     if not root.is_dir():
         return []
-    found = [
-        _read_manifest(root, p.name)
-        for p in root.iterdir()
-        if _VERSION.fullmatch(p.name) and (p / MANIFEST).is_file()
-    ]
+    return [p for p in root.iterdir() if _VERSION.fullmatch(p.name)]
+
+
+def list_versions(index_dir: Path) -> list[IndexManifest]:
+    """Complete versions this code can read, oldest first. The others are logged and left
+    out: one damaged version must not stop work on the rest, withdrawals above all."""
+    found = []
+    for path in _version_dirs(index_dir):
+        if (path / MANIFEST).is_file():
+            try:
+                found.append(_read_manifest(index_dir, path.name))
+            except IndexFormatError as exc:
+                log.warning("skipping index version: %s", exc)
     return sorted(found, key=lambda m: (m.built_at, m.version))
+
+
+def rule_files(index_dir: Path) -> list[Path]:
+    """Every access rule file, including those of versions that cannot be loaded."""
+    return [p / "acl.jsonl" for p in _version_dirs(index_dir) if (p / "acl.jsonl").is_file()]

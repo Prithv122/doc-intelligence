@@ -14,8 +14,8 @@ def env(tmp_path):
     return make_env(tmp_path)
 
 
-def token(sub, *, minutes=5, key=SECRET, **extra):
-    claims = {"sub": sub, **extra}
+def token(sub, *, minutes=5, key=SECRET, aid="", **extra):
+    claims = {"sub": sub, "aid": aid, **extra}
     if minutes is not None:
         claims["exp"] = datetime.now(UTC) + timedelta(minutes=minutes)
     return {"Authorization": f"Bearer {jwt.encode(claims, key, algorithm='HS256')}"}
@@ -28,7 +28,7 @@ def test_register_login_me(env):
     body = reply.json()
     assert set(body) == {"access_token", "token_type"} and body["token_type"] == "bearer"
     claims = jwt.decode(body["access_token"], SECRET, algorithms=["HS256"])
-    assert set(claims) == {"sub", "exp"}
+    assert set(claims) == {"sub", "aid", "exp"}
     assert claims["sub"] == "alice"
     me = env.client.get("/me", headers={"Authorization": f"Bearer {body['access_token']}"}).json()
     assert me == {"user_id": claims["sub"], "display_name": "alice", "groups": ["public"]}
@@ -105,26 +105,28 @@ def test_throttle_window_resets_and_memory_is_bounded():
 def test_bad_tokens_get_401(env):
     env.register("alice")
     uid = next(iter(env.users.records))
+    aid = env.users.records[uid].account_id
     bad = [
         {},
         {"Authorization": "Bearer nonsense"},
-        token(uid, minutes=-1),
-        token(uid, key="z" * 40),
-        token(uid, minutes=None),
-        token(7),
-        token("nobody"),
+        token(uid, aid=aid, minutes=-1),
+        token(uid, aid=aid, key="z" * 40),
+        token(uid, aid=aid, minutes=None),
+        token(7, aid=aid),
+        token("nobody", aid=aid),
+        token(uid, aid="another-account"),
     ]
     for headers in bad:
         assert env.client.get("/me", headers=headers).status_code == 401, headers
         reply = env.client.post("/query", json={"question": "exports"}, headers=headers)
         assert reply.status_code == 401
-    assert env.client.get("/me", headers=token(uid)).status_code == 200
+    assert env.client.get("/me", headers=token(uid, aid=aid)).status_code == 200
 
 
 def test_groups_in_a_token_are_ignored(env):
     env.register("alice")
     uid = next(iter(env.users.records))
-    headers = token(uid, groups=["finance"])
+    headers = token(uid, aid=env.users.records[uid].account_id, groups=["finance"])
     reply = env.client.post("/query", json={"question": "zebra"}, headers=headers)
     assert reply.json()["passages"] == []
 
@@ -166,7 +168,8 @@ def test_body_size_cap(env):
     assert chunked.status_code == 413
 
 
-def test_unknown_methods_do_not_create_metric_series(env):
+def test_unknown_methods_do_not_create_metric_series(tmp_path):
+    env = make_env(tmp_path, settings={"metrics_anonymous": True})
     assert env.client.request("BREW", "/healthz").status_code == 405
     assert "BREW" not in env.client.get("/metrics").text
 

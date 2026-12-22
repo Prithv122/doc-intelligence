@@ -1,10 +1,12 @@
 import threading
 
+import numpy as np
 import pytest
 
 from docintel._vendor.rag.fuse import fuse
 from docintel.contracts import Principal, QueryResult
 from docintel.query_pipeline import IndexQueryService, ScopedAnswerCache
+from docintel.query_pipeline.lexical import lexical_scores
 from docintel.query_pipeline.unsafe_post_filter import post_filter_query
 
 Q = "How do I cap the buffer pool?"
@@ -47,8 +49,11 @@ def test_weighted_arm_is_score_fusion_with_lexical_counted_twice(service, princi
     from docintel.fixtures import HashEmbedder
 
     index = index_format.load_index(index_dir, "v1")
+    ids = index.bm25.chunk_ids
+    words = lexical_scores(index.bm25, Q, np.arange(len(ids)))
+    best = sorted((-s, c) for c, s in zip(ids, words, strict=True) if s > 0)[:50]
     expected = fuse(
-        [index.bm25.search(Q, k=50), index.dense.search(Q, HashEmbedder(64), k=50)],
+        [[(c, -s) for s, c in best], index.dense.search(Q, HashEmbedder(64), k=50)],
         "score",
         k=5,
         weights=(2.0, 1.0),
@@ -161,7 +166,7 @@ def test_a_cached_answer_does_not_outlive_a_restriction(service, index_dir, prin
         assert during != before
         assert cache.lookup(Q, ada, "v1", during) is None
     finally:
-        (index_dir / "restrictions.json").unlink()
+        store.clear("duckdb/memory")
     assert service.restrictions_fingerprint() == before
 
 

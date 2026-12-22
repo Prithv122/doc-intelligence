@@ -1,10 +1,13 @@
 """Routes. Collaborators are passed in; only `build_app` imports the real ones."""
 
+import ipaddress
 import json
+import logging
 import secrets
+import threading
 from collections.abc import Collection
 from functools import lru_cache
-from typing import Annotated
+from typing import Annotated, Protocol
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
@@ -12,21 +15,36 @@ from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from prometheus_client import CollectorRegistry
 
+from .. import index_format
 from .._vendor.obs.logging_setup import configure_logging
 from .._vendor.obs.metrics import Metrics
 from .._vendor.obs.middleware import ObservabilityMiddleware, metrics_response
+from ..acl import RestrictionsError
 from ..config import Settings, get_settings
 from ..contracts import IndexManifest, Principal, QueryService
 from . import auth, schemas
-from .answer import Answerer, Reply, build_answerer
+from .answer import BUSY_NOTICE, Answerer, Reply, build_answerer, passages_only
 from .audit import AuditLog
 from .guard import Guard
-from .throttle import Throttle
+from .throttle import InFlight, Throttle
 
 NO_MATCH_NOTICE = "Nothing in the documents you can read matched this question."
 RESULT_NAMES = ("scan", "hypotheses", "extraction", "acl_audit", "nightly")
+# What the web app shows. The rest of the audit file counts things across the whole corpus.
+AUDIT_FIELDS = ("checked", "candidate_leaks", "result_leaks", "control_caught")
+ADDRESS_HEADER = "X-Client-Address"
+SECRET_HEADER = "X-Proxy-Secret"
 
+log = logging.getLogger(__name__)
 _oauth2 = OAuth2PasswordBearer(tokenUrl="/auth/login", auto_error=False)
+
+
+class Service(QueryService, Protocol):
+    """The query service, plus what the API needs to enforce access."""
+
+    def restrictions_fingerprint(self) -> str: ...
+
+    def named_users(self) -> Collection[str]: ...
 
 
 def _unauthorized(detail: str) -> HTTPException:
@@ -34,7 +52,7 @@ def _unauthorized(detail: str) -> HTTPException:
 
 
 def create_app(
-    service: QueryService,
+    service: Service,
     users: auth.UserStore,
     answerer: Answerer,
     settings: Settings,
@@ -42,7 +60,8 @@ def create_app(
     metrics_token: str | None = None,
     reserved_names: Collection[str] = (),
 ) -> FastAPI:
-    """`reserved_names` cannot be self-registered: access rules may already name them."""
+    """`reserved_names` cannot be self-registered, and nor can any name the index or the
+    restrictions mention: access rules may already name them."""
     app = FastAPI(title="doc-intelligence")
     metrics = Metrics(CollectorRegistry())
     # Added last is outermost: the guard must see a request before it is logged or counted.
@@ -50,9 +69,12 @@ def create_app(
     app.add_middleware(Guard)
 
     audit = AuditLog(settings.audit_log)
-    per_account = Throttle(limit=10)
+    per_account = Throttle(limit=10)  # one account from one address
+    account_anywhere = Throttle(limit=100)  # slows guessing spread over many addresses
     per_address = Throttle(limit=30)
     registrations = Throttle(limit=10)
+    in_flight = InFlight(settings.query_in_flight_per_user)
+    answering = threading.BoundedSemaphore(settings.answer_concurrency)
     # Checked when the name is unknown, so that path costs the same as a wrong password.
     dummy_hash = auth.hash_password(secrets.token_urlsafe(24))
 
@@ -62,13 +84,26 @@ def create_app(
         errors = [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]
         return JSONResponse({"detail": errors}, 422)
 
-    def throttle(limiter: Throttle, key: str) -> None:
+    @app.exception_handler(RestrictionsError)
+    async def rules_unknown(request: Request, exc: RestrictionsError) -> JSONResponse:
+        log.error("access restrictions cannot be read: %s", exc)
+        return JSONResponse({"detail": "Access rules cannot be read, so nothing is served"}, 503)
+
+    def throttle(limiter: Throttle, key: str | tuple[str, str]) -> None:
         wait = limiter.hit(key)
         if wait:
             raise HTTPException(429, "Too many attempts", headers={"Retry-After": str(wait)})
 
     def address(request: Request) -> str:
-        # Not X-Forwarded-For: a client could rewrite it to get a fresh budget.
+        # A forwarded address counts only from a holder of the secret: anyone else could
+        # rewrite it to get a fresh budget.
+        given = request.headers.get(SECRET_HEADER, "")
+        secret = settings.proxy_secret
+        if secret and secrets.compare_digest(given.encode(), secret.encode()):
+            try:
+                return str(ipaddress.ip_address(request.headers.get(ADDRESS_HEADER, "")))
+            except ValueError:
+                pass
         return request.client.host if request.client else "unknown"
 
     def find(user_id: str) -> auth.UserRecord | None:
@@ -81,9 +116,17 @@ def create_app(
         token: Annotated[str | None, Depends(_oauth2)],
     ) -> tuple[auth.UserRecord, Principal]:
         """Looked up on every request, so deletion and revocation apply at once."""
-        user_id = auth.read_token(token, settings) if token else None
-        record = find(user_id) if user_id else None
-        if record is not None:
+        claims = auth.read_token(token, settings) if token else None
+        if claims is None:
+            raise _unauthorized("Could not validate credentials")
+        return account(*claims)
+
+    def account(user_id: str, account_id: str) -> tuple[auth.UserRecord, Principal]:
+        record = find(user_id)
+        # A name that was deleted and registered again has another account id.
+        if record is not None and secrets.compare_digest(
+            record.account_id.encode(), account_id.encode()
+        ):
             try:
                 return record, users.principal(user_id)
             except KeyError:  # deleted between the two lookups
@@ -98,7 +141,7 @@ def create_app(
         user_id = auth.user_id_for(body.username)
         hashed = auth.hash_password(body.password)
         taken = HTTPException(409, "That username is taken")
-        if user_id in reserved_names:
+        if user_id in reserved_names or user_id in service.named_users():
             raise taken
         try:
             users.add_user(user_id, body.username, hashed)
@@ -114,14 +157,16 @@ def create_app(
         # Cut before it becomes a throttle key; no registrable name is longer than 64.
         user_id = auth.user_id_for(form.username[:65])
         throttle(per_address, address(request))
-        throttle(per_account, user_id)
+        throttle(per_account, (user_id, address(request)))
+        throttle(account_anywhere, user_id)
         record = find(user_id)
         # A user with no password set must cost the same as any other failure.
         hashed = record.password_hash if record else ""
         matched = auth.check_password(form.password, hashed or dummy_hash)
         if not hashed or not matched:
             raise _unauthorized("Incorrect username or password")
-        return schemas.Token(access_token=auth.create_token(user_id, settings))
+        token = auth.create_token(user_id, record.account_id, settings)
+        return schemas.Token(access_token=token)
 
     @app.get("/me")
     def me(user: CurrentUser) -> schemas.Me:
@@ -132,15 +177,53 @@ def create_app(
             groups=sorted(principal.groups),
         )
 
+    def write_answer(question: str, hits) -> Reply:
+        if not hits:
+            return Reply(None, NO_MATCH_NOTICE)
+        if answerer is passages_only:
+            return answerer(question, hits)
+        # Never wait for the model: waiting requests would hold the threads that every
+        # other route needs.
+        if not answering.acquire(blocking=False):
+            return Reply(None, BUSY_NOTICE)
+        try:
+            return answerer(question, hits)
+        finally:
+            answering.release()
+
+    def retrieve(body: schemas.Query, principal: Principal):
+        try:
+            return service.query(body.question, principal, arm=body.arm, k=body.k, pin=body.version)
+        except index_format.UnknownVersionError:
+            if body.version:
+                raise HTTPException(404, "Unknown index version") from None
+            raise HTTPException(503, "No index version is ready to be searched") from None
+        except index_format.IndexFormatError as exc:
+            log.error("index version cannot be read: %s", exc)
+            raise HTTPException(503, "This index version cannot be read") from None
+
+    def answer_under_current_access(body: schemas.Query, record, principal: Principal):
+        """Access can be cut while a slow answer is written, so it is read again before
+        anything is returned. A change means one fresh run."""
+        for _ in range(2):
+            before = service.restrictions_fingerprint()
+            result = retrieve(body, principal)
+            # `result.candidate_ids` is for audits and is deliberately not read here.
+            hits = result.hits[: body.k]
+            reply = write_answer(body.question, hits)
+            now = account(principal.user_id, record.account_id)[1]
+            if now.groups == principal.groups and service.restrictions_fingerprint() == before:
+                return principal, result, hits, reply
+            principal = now
+        raise HTTPException(503, "Your access changed while this was answered. Ask again.")
+
     @app.post("/query")
     def query(body: schemas.Query, request: Request, user: CurrentUser) -> schemas.QueryReply:
-        _, principal = user
-        if body.version and body.version not in {m.version for m in service.versions()}:
-            raise HTTPException(404, "Unknown index version")
-        result = service.query(body.question, principal, arm=body.arm, k=body.k, pin=body.version)
-        # `result.candidate_ids` is for audits and is deliberately not read here.
-        hits = result.hits[: body.k]
-        reply = answerer(body.question, hits) if hits else Reply(None, NO_MATCH_NOTICE)
+        record, principal = user
+        with in_flight.slot(principal.user_id) as free:
+            if not free:
+                raise HTTPException(429, "Too many questions at once", headers={"Retry-After": "5"})
+            principal, result, hits, reply = answer_under_current_access(body, record, principal)
         audit.record(
             request_id=request.state.request_id,
             user_id=principal.user_id,
@@ -191,7 +274,10 @@ def create_app(
         path = settings.results_dir / f"{name}.json"
         if not path.is_file():
             raise HTTPException(404, "No such result")
-        return _without_examples(json.loads(path.read_text(encoding="utf-8")))
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if name == "acl_audit":
+            return {key: data[key] for key in AUDIT_FIELDS if key in data}
+        return _without_examples(data)
 
     @app.get("/healthz")
     async def healthz() -> dict[str, str]:
@@ -200,16 +286,21 @@ def create_app(
     @app.get("/readyz")
     def readyz():
         try:
-            service.current_version()
+            service.restrictions_fingerprint()
+            current = service.current_version()
+            if all(m.version != current for m in service.versions()):
+                raise index_format.UnknownVersionError(current)
         except Exception:  # any reason the index cannot be read means not ready
             return JSONResponse({"status": "not ready"}, 503)
         return {"status": "ready"}
 
     @app.get("/metrics", include_in_schema=False)
     def scrape(token: Annotated[str | None, Depends(_oauth2)]):
-        if metrics_token and not secrets.compare_digest(
-            (token or "").encode(), metrics_token.encode()
-        ):
+        if metrics_token:
+            allowed = secrets.compare_digest((token or "").encode(), metrics_token.encode())
+        else:
+            allowed = settings.metrics_anonymous
+        if not allowed:
             raise _unauthorized("Could not validate credentials")
         return metrics_response(metrics)
 

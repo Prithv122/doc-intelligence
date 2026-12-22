@@ -13,6 +13,13 @@ class SignedOut(ApiError):
     """The token is no longer accepted."""
 
 
+def forwarding_headers(address: str | None, secret: str | None) -> dict[str, str]:
+    """Tells the API which browser is asking. Without both, it sees only this server."""
+    if not address or not secret:
+        return {}
+    return {"X-Client-Address": address, "X-Proxy-Secret": secret}
+
+
 class Api:
     """Holds no token and no user data, so one instance is safe to share."""
 

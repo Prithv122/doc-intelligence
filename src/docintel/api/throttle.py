@@ -1,4 +1,4 @@
-"""Fixed-window attempt counter held in this process."""
+"""Attempt and in-flight counters held in this process."""
 
 from __future__ import annotations
 
@@ -6,7 +6,8 @@ import math
 import threading
 import time
 from collections import OrderedDict
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Hashable, Iterator
+from contextlib import contextmanager
 
 
 class Throttle:
@@ -48,3 +49,28 @@ class Throttle:
 
     def __len__(self) -> int:
         return len(self._windows)
+
+
+class InFlight:
+    """At most `limit` pieces of work per key at once."""
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self._running: dict[Hashable, int] = {}
+        self._lock = threading.Lock()
+
+    @contextmanager
+    def slot(self, key: Hashable) -> Iterator[bool]:
+        """Yields False, and takes nothing, when the key is at its limit."""
+        with self._lock:
+            taken = self._running.get(key, 0) < self.limit
+            if taken:
+                self._running[key] = self._running.get(key, 0) + 1
+        try:
+            yield taken
+        finally:
+            if taken:
+                with self._lock:
+                    self._running[key] -= 1
+                    if not self._running[key]:
+                        del self._running[key]

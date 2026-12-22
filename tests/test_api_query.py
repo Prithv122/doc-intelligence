@@ -5,6 +5,7 @@ import json
 
 import pytest
 
+from docintel.acl import RestrictionsError
 from test_api_support import FakeService, fast_bcrypt, make_env  # noqa: F401
 
 
@@ -136,3 +137,22 @@ def test_results_allowlist(env):
     ):
         assert env.client.get(f"/results/{name}", headers=headers).status_code == 404, name
     assert env.client.get("/results/acl_audit").status_code == 401
+
+
+def test_unreadable_restrictions_serve_nothing(tmp_path):
+    class Lost(FakeService):
+        def restrictions_fingerprint(self):
+            raise RestrictionsError("no C:/secret/restrictions.json")
+
+    env = make_env(tmp_path, service=Lost())
+    reply = ask(env, env.user("alice"))
+    assert reply.status_code == 503 and "secret" not in reply.text
+    assert env.client.get("/readyz").status_code == 503
+
+
+def test_not_ready_when_the_live_version_cannot_be_read(tmp_path):
+    class Old(FakeService):
+        def versions(self):
+            return []
+
+    assert make_env(tmp_path, service=Old()).client.get("/readyz").status_code == 503

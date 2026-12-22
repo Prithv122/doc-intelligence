@@ -226,6 +226,7 @@ def test_a_malformed_file_refuses_every_query(live, principals, content):
 
 
 def test_an_unreadable_file_refuses_every_query(live, principals):
+    (live / "restrictions.json").unlink()
     (live / "restrictions.json").mkdir()
     with pytest.raises(RestrictionsError):
         open_service(live).query(Q, principals["ada"])

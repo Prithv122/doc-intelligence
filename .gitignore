@@ -48,7 +48,7 @@ Thumbs.db
 # Built locally (see README)
 /index/
 /logs/
-/data/users.json
+/data/users.json*
 /data/pages/
 /data/ocr_cache/
 /data/index_cache/
