@@ -64,6 +64,19 @@ settings: all found in the original, none on the scan. Without it the estimate i
 result as the headline and marked the second one as looked at afterwards. Lesson: check how the labels are
 spread over documents before fixing the plan, not after.
 
+**The container said it was ready and failed every question.**
+The image left out the embedding model to stay small, and the README sent people to it with the real index.
+Every question returned a 500 while `/readyz` answered "ready", because it checked that the index could be read
+and not that a question could be embedded. The image now includes the model library with the CPU build of torch,
+`/readyz` checks for it, and the container health check uses `/readyz`. Lesson: a readiness check has to cover
+everything a request needs.
+
+**The first question after each start took minutes.**
+134 seconds with the model download, 94 without it, 84 of them importing the model library. The image had no
+compiled Python files, and its user cannot write any, so every start compiled the libraries again.
+`UV_COMPILE_BYTECODE=1` moves that work to the build. In the same container the import takes 100 seconds with
+those files ignored and about 44 with them. The desktop was busy, so read these as a before and after only.
+
 ## Rejected approaches
 
 | Approach | Why rejected |
@@ -75,6 +88,8 @@ spread over documents before fixing the plan, not after.
 
 ## Open questions
 
+- [ ] Load the model when the server starts, so nobody waits on the first question. On the busy desktop a first
+      question in the final image, download included, still took 161 seconds, and the web app gives up at 180.
 - [ ] The answer cache keyed by access scope is built and tested but not switched on: the app answers fresh.
 - [ ] Real photographs of pages, not synthetic damage.
 - [ ] A larger extraction model on the same scans.
