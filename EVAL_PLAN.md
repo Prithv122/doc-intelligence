@@ -1,7 +1,7 @@
 # Evaluation plan
 
-Written before any test number exists. **Status: DRAFT until the damage levels in §3 are fixed on the
-development pages; then frozen by commit.** Changes after that are dated amendments, never edits.
+Written before any test number exists. **Status: FROZEN 2026-12-22**, with the damage levels in §3 fixed
+on the development pages. Changes after that are dated amendments, never edits.
 
 ## 1. Questions
 
@@ -34,14 +34,24 @@ version returns the same ranking after a rebuild.
 |---|---|
 | `markdown` | the original file |
 | `textlayer` | the rendered page's exact characters, no markup: a born-digital PDF |
-| `ocr_s0` | PP-OCRv5 mobile on the undamaged page image |
+| `ocr_s0` | PP-OCRv5 mobile (ONNX Runtime) on the undamaged page image |
 | `ocr_s1`, `ocr_s2`, `ocr_s3` | the same after light, medium and heavy damage (rotation, downscale, blur, noise, JPEG) |
 
 `textlayer` and all `ocr_*` conditions use the same line-to-paragraph code, so they differ only in
 characters. The packing rules and the 1,200-character limit are the same everywhere. Recovered text has
-no markup, so none is looked for in it: a page line reading `# values.yaml` is a comment, not a heading. Damage levels are
-chosen on development pages so that median character error rises from s0 to s3, s2 being a poor but
-usable scan (target 5 to 15 %).
+no markup, so none is looked for in it: a page line reading `# values.yaml` is a comment, not a heading.
+
+Damage levels, chosen on the ten development documents so that median character error rises from s0 to
+s3 with s2 a poor but usable scan (target 5 to 15 %):
+
+| Level | Rotation | Scale | Blur | Noise | JPEG quality | Median character error, development |
+|---|---|---|---|---|---|---|
+| s0 | 0 | 1 | 0 | 0 | none | 0.6 % |
+| s1 | 0.4° | 0.7 | 0.5 | 8 | 60 | 1.4 % |
+| s2 | 0.8° | 0.5 | 0.7 | 16 | 40 | 8.6 % |
+| s3 | 1.0° | 0.45 | 0.7 | 18 | 30 | 22.3 % |
+
+Two heavier settings for s3 were tried and dropped: about half of the characters came back wrong, or more.
 
 **Gold passages.** Each rendered line keeps the source character span it came from. A recognised line
 gets its span from page position. A chunk's span is the union of its lines' spans, and the same
@@ -50,7 +60,7 @@ condition. The recognised text is never matched against the answer, so garbling 
 question from scoring. If no chunk overlaps the evidence, the question scores 0;
 if some evidence passages have no overlapping chunk, they stay in the denominator as misses.
 
-**What the baseline is.** `markdown` is the index production-rag ships, unchanged. That index keeps a
+**What the baseline is.** `markdown` uses the chunks production-rag ships, unchanged. That index keeps a
 section's heading beside the chunk and does not search it, so 579 of the 674 headings in these documents
 are not searchable there, while on a page a heading is ordinary text and is. One question (q0064) has a
 heading as its evidence and scores 0 in `markdown` by the rule above. Both effects make scans look
@@ -91,7 +101,8 @@ generated with a seed. Documents are restricted by tool; about 10 % of chunks ca
   after, and how often filtering afterwards returns fewer than k.
 - **Pass: what a user cannot read cannot change what they see.** Two indexes that differ only in
   forbidden chunks must give the same user the same ids, order and scores in every arm. So BM25's word
-  rarity is computed over the chunks the user may read, and its average length is a fixed constant.
+  rarity is computed over the chunks the user may read, and its average length is a constant (80 tokens),
+  here and in the scan study.
 
 ## 7. Known limits
 
