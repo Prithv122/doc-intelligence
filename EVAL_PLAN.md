@@ -38,7 +38,8 @@ version returns the same ranking after a rebuild.
 | `ocr_s1`, `ocr_s2`, `ocr_s3` | the same after light, medium and heavy damage (rotation, downscale, blur, noise, JPEG) |
 
 `textlayer` and all `ocr_*` conditions use the same line-to-paragraph code, so they differ only in
-characters. The chunker (`heading`, 1,200 characters) is the same everywhere. Damage levels are
+characters. The packing rules and the 1,200-character limit are the same everywhere. Recovered text has
+no markup, so none is looked for in it: a page line reading `# values.yaml` is a comment, not a heading. Damage levels are
 chosen on development pages so that median character error rises from s0 to s3, s2 being a poor but
 usable scan (target 5 to 15 %).
 
@@ -46,7 +47,15 @@ usable scan (target 5 to 15 %).
 gets its span from page position. A chunk's span is the union of its lines' spans, and the same
 overlap rule (at least half of the evidence, else the best-overlapping chunk) applies in every
 condition. The recognised text is never matched against the answer, so garbling cannot remove a
-question from scoring. If no chunk overlaps the evidence, the question scores 0.
+question from scoring. If no chunk overlaps the evidence, the question scores 0;
+if some evidence passages have no overlapping chunk, they stay in the denominator as misses.
+
+**What the baseline is.** `markdown` is the index production-rag ships, unchanged. That index keeps a
+section's heading beside the chunk and does not search it, so 579 of the 674 headings in these documents
+are not searchable there, while on a page a heading is ordinary text and is. One question (q0064) has a
+heading as its evidence and scores 0 in `markdown` by the rule above. Both effects make scans look
+better, so they work against H1 and H2. Recovered chunks are also about 55 % longer, because nothing
+marks where a section ends. All of this is part of what losing the structure does.
 
 ## 4. Measures
 
@@ -63,7 +72,7 @@ question from scoring. If no chunk overlaps the evidence, the question scores 0.
 | | Claim | Supported if |
 |---|---|---|
 | H1 | Medium damage costs retrieval | recall@5 `markdown` − `ocr_s2`: interval excludes 0 **and** the point estimate is at least 0.05 |
-| H2 | Lost structure costs more than misread characters on a clean scan | (`markdown` − `textlayer`) − (`textlayer` − `ocr_s0`) > 0, interval excludes 0 |
+| H2 | Lost structure costs more, net of headings becoming searchable, than misread characters on a clean scan | (`markdown` − `textlayer`) − (`textlayer` − `ocr_s0`) > 0, interval excludes 0 |
 | H3 | Lexical search suffers more from misread characters than dense search | (`bm25` drop) − (`dense` drop) from `textlayer` to `ocr_s2` > 0, interval excludes 0 |
 | H4 | Extraction loses more than retrieval | relative F1 drop − relative recall@5 drop, `markdown` to `ocr_s2`, > 0, interval excludes 0 (independent bootstraps) |
 
@@ -80,10 +89,12 @@ generated with a seed. Documents are restricted by tool; about 10 % of chunks ca
   planted hole must be reported as a failure.
 - Cost of doing it right: recall@10 over permitted gold, filtering before ranking against filtering
   after, and how often filtering afterwards returns fewer than k.
-- Not covered: BM25 term statistics are computed over all chunks, so scores carry a faint trace of
-  forbidden text. Reported as a limitation, not tested as a leak.
+- **Pass: what a user cannot read cannot change what they see.** Two indexes that differ only in
+  forbidden chunks must give the same user the same ids, order and scores in every arm. So BM25's word
+  rarity is computed over the chunks the user may read, and its average length is a fixed constant.
 
 ## 7. Known limits
 
 One corpus, technical English, synthetic damage on rendered pages (no photographs or handwriting), one
-OCR engine, most questions model-written. Extraction uses one local 7B model.
+OCR engine, most questions model-written. Extraction uses one local 7B model, with a 12,288-token window: a
+first answer too long to send back for repair counts as a failed extraction, not as an outage.

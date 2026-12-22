@@ -1,28 +1,54 @@
-# Build Notes — {{PROJECT_NAME}}
+# Build notes: document intelligence platform
 
-Working notes: what broke, what you tried, why you chose X over Y.
-Not for recruiters — for you, six months from now, in an interview.
-
-Keep it rough. Rough is the point.
-
----
+Working notes: what broke, what I tried, why X over Y.
 
 ## Log
 
-### YYYY-MM-DD
-- **Tried:**
-- **Broke:**
-- **Fixed by:**
-- **Learned:**
+### 2026-12-22
 
----
+**Withdrawing a document did not reach pinned versions.**
+Rules were stored with each index version, so a caller who pinned `v1` kept reading a document restricted
+after `v1` was built. Rules built into a version are now a starting point, and one live
+`restrictions.json` narrows every version at query time. It can only narrow, never widen.
+
+**Excluding forbidden chunks before ranking was not enough.**
+No forbidden chunk reached a candidate set, and the audit said so. But BM25 weighs a word by how rare it
+is, and rarity was counted over every chunk. Repeating a query word until two readable passages swapped
+places gave a different swap point for 0, 1, 2, 3 or more hidden documents with that word. Hiding the
+scores does not help, because the order carries the same signal. Rarity is now counted over the chunks the
+caller may read, and average length is a constant. Lesson: test what the user can observe, not only what
+the filter let through.
+
+**A comment on a page became a heading.**
+Recovered text went through the markdown chunker. A page line `# values.yaml` matched the heading rule, so
+its whole paragraph left the index: 45 paragraphs, and 4 test questions that could only score 0. Whether it
+happened depended on OCR keeping the space after `#`, so a worse scan could have scored better. Recovered
+text is now packed as plain paragraphs. Found before any test number existed.
+
+**An answer too long to repair could never be scored.**
+The repair turn sends the first answer back twice. A truncated one did not fit the context window, was
+recorded as a provider outage, and "rerun before scoring" gave the same overflow every time. It now counts
+as a failed extraction.
+
+**OCR took two minutes a page.**
+One line of text cost 37 CPU-seconds with Paddle's oneDNN kernels and under 2 without them, same model,
+same machine. A whole page took 63 without them and about 10 on ONNX Runtime with one thread. Character
+error on that page: 11.3 % with Paddle, 11.6 % with ONNX Runtime, so I switched.
+
+**The nightly job put an index live before checking it.**
+It also always built `v1`, which already existed. It now builds beside the live version, runs the leak audit
+and the recall gate on the new one, and promotes it only on a pass.
 
 ## Rejected approaches
 
 | Approach | Why rejected |
 |---|---|
-| | |
+| Rank, then drop what the user may not read | Results come up short, and the forbidden text has already shaped the ranking |
+| Find gold by matching recognised text to the answer | Bad OCR would remove a question from scoring instead of failing it. Page position decides instead |
+| Give the clean baseline its headings as searchable text | That is a system nobody runs. The plan states the difference and defines H2 as a net effect |
+| Rules stored only with each index version | See the first entry |
 
 ## Open questions
 
-- [ ]
+- [ ] Real photographs of pages, not synthetic damage.
+- [ ] A larger extraction model on the same scans.

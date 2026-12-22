@@ -576,9 +576,7 @@ def parser() -> argparse.ArgumentParser:
     evaluate = group("eval", "regression checks")
     p = command(evaluate, "nightly", eval_nightly, "leak audit plus recall gate; exit 1 on either")
     p.add_argument("--baseline", type=Path, default=BASELINE)
-    p.add_argument(
-        "--latest", action="store_true", help="check the newest, not the live one"
-    )
+    p.add_argument("--latest", action="store_true", help="check the newest, not the live one")
     p.add_argument("--promote", action="store_true", help="make it the live version if it passes")
 
     p = command(groups, "report", report_readme, "write the README tables from results/")
