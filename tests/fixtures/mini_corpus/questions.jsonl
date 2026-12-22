@@ -1,0 +1,40 @@
+{"question": "How do I write a table to a parquet file?", "gold": ["duckdb/copy#0"]}
+{"question": "Which compression can COPY TO use for output?", "gold": ["duckdb/copy#0"]}
+{"question": "How do I load a delimited file into an existing table?", "gold": ["duckdb/copy#1"]}
+{"question": "How is the header row skipped on import?", "gold": ["duckdb/copy#1"]}
+{"question": "How do I cap the buffer pool?", "gold": ["duckdb/memory#0"]}
+{"question": "What is the default memory cap?", "gold": ["duckdb/memory#0"]}
+{"question": "Where do large sorts and joins spill?", "gold": ["duckdb/memory#1"]}
+{"question": "How does a window function avoid collapsing rows?", "gold": ["duckdb/window#0"]}
+{"question": "How do I compute a moving average with a frame clause?", "gold": ["duckdb/window#1"]}
+{"question": "How do I activate the httpfs extension?", "gold": ["duckdb/extensions#0"]}
+{"question": "Which extensions load automatically on first use?", "gold": ["duckdb/extensions#1"]}
+{"question": "How do I configure an incremental model?", "gold": ["dbt/incremental#0"]}
+{"question": "What does the is_incremental block filter?", "gold": ["dbt/incremental#0"]}
+{"question": "What happens to added columns with on_schema_change?", "gold": ["dbt/incremental#1"]}
+{"question": "How do I declare a unique test on a column?", "gold": ["dbt/tests#0"]}
+{"question": "Where are not_null tests declared?", "gold": ["dbt/tests#0"]}
+{"question": "How can a failing test warn without stopping the build?", "gold": ["dbt/tests#1"]}
+{"question": "Which strategies can a snapshot use to record history?", "gold": ["dbt/snapshots#0"]}
+{"question": "What do dbt_valid_from and dbt_valid_to mean?", "gold": ["dbt/snapshots#1"]}
+{"question": "How are small csv reference tables uploaded?", "gold": ["dbt/seeds#0"]}
+{"question": "How do I keep a zip code as varchar in a seed?", "gold": ["dbt/seeds#1"]}
+{"question": "How does the asset decorator name an asset?", "gold": ["dagster/assets#0"]}
+{"question": "How do I turn a Python function into an asset?", "gold": ["dagster/assets#0"]}
+{"question": "How does one asset declare a dependency on another?", "gold": ["dagster/assets#1"]}
+{"question": "How do I launch a job on a cron schedule?", "gold": ["dagster/schedules#0"]}
+{"question": "How do schedule ticks follow local time across daylight saving?", "gold": ["dagster/schedules#1"]}
+{"question": "How often is a sensor evaluated by default?", "gold": ["dagster/sensors#0"]}
+{"question": "What does a sensor yield when new files arrive?", "gold": ["dagster/sensors#0"]}
+{"question": "How does a sensor avoid repeating work after a restart?", "gold": ["dagster/sensors#1"]}
+{"question": "How is a database client passed to assets?", "gold": ["dagster/resources#0"]}
+{"question": "How does EnvVar keep a secret out of code?", "gold": ["dagster/resources#1"]}
+{"question": "When does EnvVar read the environment?", "gold": ["dagster/resources#1"]}
+{"question": "Which setting controls the buffer pool cap and where do joins spill?", "gold": ["duckdb/memory#0", "duckdb/memory#1"]}
+{"question": "How are dbt data tests run and configured?", "gold": ["dbt/tests#0", "dbt/tests#1"]}
+{"question": "How do sensors poll for files and remember progress?", "gold": ["dagster/sensors#0", "dagster/sensors#1"]}
+{"question": "How do I move tables in and out of files with COPY?", "gold": ["duckdb/copy#0", "duckdb/copy#1"]}
+{"question": "How do window partitions and frames shape a running total?", "gold": ["duckdb/window#0", "duckdb/window#1"]}
+{"question": "How are extensions installed and autoloaded?", "gold": ["duckdb/extensions#0", "duckdb/extensions#1"]}
+{"question": "How are incremental models filtered and how do schema changes behave?", "gold": ["dbt/incremental#0", "dbt/incremental#1"]}
+{"question": "How are assets declared and linked by parameters?", "gold": ["dagster/assets#0", "dagster/assets#1"]}
