@@ -28,7 +28,7 @@ LEVELS: dict[str, DamageLevel] = {
         DamageLevel("s0"),
         DamageLevel("s1", 0.4, 0.7, 0.5, 8, 60),
         DamageLevel("s2", 0.8, 0.5, 0.7, 16, 40),
-        DamageLevel("s3", 1.2, 0.4, 0.8, 24, 25),
+        DamageLevel("s3", 1.0, 0.45, 0.7, 18, 30),
     )
 }
 

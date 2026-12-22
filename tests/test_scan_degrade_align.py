@@ -70,7 +70,8 @@ def spans(lines):
 
 def test_map_back_undoes_rotation_and_scale():
     box = (100, 132, 1000, 158)
-    assert np.allclose(map_back(forward(box, MATRIX), MATRIX), box, atol=0.01)
+    # Whole-pixel page sizes stretch a page very slightly. A line is 26 pixels tall.
+    assert np.allclose(map_back(forward(box, MATRIX), MATRIX), box, atol=0.05)
 
 
 def test_align_rotated_page_keeps_every_span_and_sets_page():

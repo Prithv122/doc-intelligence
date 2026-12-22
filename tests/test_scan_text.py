@@ -39,6 +39,19 @@ def test_wrapped_heading_stays_together():
     assert assemble("d", "ocr_s0", lines).text.startswith("big heading goes on\n\nbody body")
 
 
+@pytest.mark.parametrize("padding", [0, 5, 9])
+def test_paragraphs_do_not_depend_on_how_tightly_the_detector_boxes_a_line(padding):
+    tops = [100, 132, 164, 220, 276, 308, 364]
+    lines = [line(f"line{i}", y - padding, height=26 + 2 * padding) for i, y in enumerate(tops)]
+    text = assemble("d", "ocr_s3", lines).text
+    assert text == "line0 line1 line2\n\nline3\n\nline4 line5\n\nline6"
+
+
+def test_single_line_paragraphs_stay_apart():
+    lines = [line(f"line{i}", 100 + 56 * i) for i in range(5)]
+    assert assemble("d", "ocr_s0", lines).text.count("\n\n") == 4
+
+
 def test_assemble_nothing():
     scanned = assemble("d", "ocr_s0", [])
     assert (scanned.text, scanned.line_offsets) == ("", ())

@@ -332,10 +332,11 @@ def _embedder_for(manifest: IndexManifest):
 
 def build_app() -> FastAPI:
     from ..acl import UserStore, generate_users
-    from ..query_pipeline import IndexQueryService
+    from ..query_pipeline import IndexQueryService, embed_on_one_thread
 
     configure_logging()
     settings = get_settings()
+    embed_on_one_thread()
     return create_app(
         IndexQueryService(settings.index_dir, _embedder_for),
         UserStore(settings.users_path),

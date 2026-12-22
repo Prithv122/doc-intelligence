@@ -38,8 +38,9 @@ def _embedder(name: str):
 
 
 def _service(index_dir: Path, embedder, version: str | None = None):
-    from docintel.query_pipeline import IndexQueryService
+    from docintel.query_pipeline import IndexQueryService, embed_on_one_thread
 
+    embed_on_one_thread()
     return IndexQueryService(index_dir, lambda _manifest: embedder, version=version)
 
 
@@ -284,6 +285,8 @@ def _shard(text: str) -> tuple[int, int]:
 
 
 def scan_run(args) -> int:
+    from statistics import median
+
     from docintel import study
     from docintel.contracts import CONDITIONS
     from docintel.scan.errors import cer, wer
@@ -317,7 +320,7 @@ def scan_run(args) -> int:
             errors[condition] = {
                 "cer": cer(pairs),
                 "wer": wer(pairs),
-                "median_document_cer": sorted(cer([p]) for p in pairs)[len(pairs) // 2],
+                "median_document_cer": median(cer([p]) for p in pairs),
                 "documents": len(pairs),
             }
     _write_json(args.results / f"ocr_errors_{args.split}.json", errors)

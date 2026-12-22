@@ -39,6 +39,17 @@ error on that page: 11.3 % with Paddle, 11.6 % with ONNX Runtime, so I switched.
 It also always built `v1`, which already existed. It now builds beside the live version, runs the leak audit
 and the recall gate on the new one, and promotes it only on a pass.
 
+**A crooked scan looked like lost structure.**
+Paragraph breaks were judged in box heights, and the detector pads its boxes more on a poor scan. One
+development document had 28 paragraphs as text, 12 at medium damage and 2 at heavy, with every line found
+and matched. The gaps between line centres had not moved, so the rule now uses the document's own line
+spacing: 28 at every level. The study would have blamed OCR for it.
+
+**One question took 28 seconds to embed.**
+The model used a thread per core for one short sentence, and on a busy machine every step waited for all of
+them. Measured on the same machine: 13.5 s a question with six threads, 0.1 s with one. Queries now use
+one thread; index builds still use them all.
+
 ## Rejected approaches
 
 | Approach | Why rejected |

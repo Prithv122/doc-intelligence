@@ -30,6 +30,16 @@ from .ranking import ARMS, id_order, rank
 log = logging.getLogger(__name__)
 
 
+def embed_on_one_thread() -> None:
+    """For a process that answers questions. A question is one short sentence: more threads
+    save nothing, and on a busy machine each step waits for the slowest of them."""
+    try:
+        import torch
+    except ImportError:  # the `embed` extra is optional
+        return
+    torch.set_num_threads(1)
+
+
 @dataclass(frozen=True)
 class _Version:
     index: index_format.LoadedIndex
