@@ -86,12 +86,12 @@ def test_nightly_promotes_the_new_version_only_if_it_passes(small_index, monkeyp
 def test_accepting_the_last_nightly_scores(tmp_path):
     where = ["--results", str(tmp_path), "--baseline", str(tmp_path / "baseline.json")]
     nightly = tmp_path / "nightly.json"
-    scores = {"index_version": "v2", "arm": "bm25", "k": 5, "recall": {"q1": 1.0}}
-    for unusable in ({"status": "error"}, {"status": "leak", "candidate": scores}):
+    scores = [{"index_version": "v2", "arm": "bm25", "k": 5, "recall": {"q1": 1.0}}]
+    for unusable in ({"status": "error"}, {"status": "leak", "candidates": scores}):
         nightly.write_text(json.dumps(unusable), encoding="utf-8")
         assert cli.main(["eval", "accept", *where]) == 2
     assert not (tmp_path / "baseline.json").exists()
-    nightly.write_text(json.dumps({"status": "error", "candidate": scores}), encoding="utf-8")
+    nightly.write_text(json.dumps({"status": "error", "candidates": scores}), encoding="utf-8")
     assert cli.main(["eval", "accept", *where]) == 0
     assert json.loads((tmp_path / "baseline.json").read_text(encoding="utf-8")) == scores
 

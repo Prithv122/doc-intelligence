@@ -90,6 +90,13 @@ Every question was asked as every user, in four search modes and at two depths. 
 one planted hole, which the audit has to catch. A separate test builds two indexes that differ only in hidden
 text and requires identical results, order and scores. Recall is over the evidence each user may read.
 
+### The nightly check
+
+I planted a fault to test it: a copy of the real index with its embeddings shuffled. The first version of the
+check let it through, because keyword search carries the combined score (recall@5 0.708 to 0.697). Each search
+mode now has its own gate. The faulty copy is refused, with embedding search down from 0.556 to 0, and a clean
+rebuild passes with no change.
+
 ### What scanning costs
 
 The protocol, the four hypotheses and the damage levels were [fixed in a commit](EVAL_PLAN.md) before any

@@ -50,6 +50,14 @@ The model used a thread per core for one short sentence, and on a busy machine e
 them. Measured on the same machine: 13.5 s a question with six threads, 0.1 s with one. Queries now use
 one thread; index builds still use them all.
 
+**The nightly gate passed an index with scrambled embeddings.**
+I shuffled every vector in a copy of the real index as a planted fault. The gate compared recall@5 of the
+combined search only: it fell from 0.708 to 0.697, inside the noise band of 0.064, and the copy would have
+gone live. Keyword search carries the combined score, so half of the system could be dead unnoticed. Each
+search mode now has its own gate and all of them must pass. Lesson: plant the fault in the real system, since
+my test fixture broke every mode at once and hid this. It also says that on these questions embeddings add
+little to recall@5.
+
 ## Rejected approaches
 
 | Approach | Why rejected |

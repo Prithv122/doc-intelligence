@@ -31,8 +31,8 @@ A multi-user question-answering system over scanned and digital documents. Three
 
 ## Acceptance
 
-- [ ] `docintel acl audit` reports 0 leaks on the full question × user × arm × k grid; the broken-filter control is caught
-- [ ] Pinned queries are identical before and after a rebuild; mixed versions refused
-- [ ] Scan study run once on the test split; results and the null, if it is one, in the README
-- [ ] `docintel eval nightly` passes on the baseline and fails on a planted regression
+- [x] `docintel acl audit` reports 0 leaks on the full question × user × arm × k grid; the broken-filter control is caught
+- [x] Pinned queries are identical before and after a rebuild; mixed versions refused
+- [x] Scan study run once on the test split; results and the null, if it is one, in the README
+- [x] `docintel eval nightly` passes on the baseline and fails on a planted regression
 - [ ] Runs from a clean clone using only the documented steps; CI green

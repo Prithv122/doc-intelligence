@@ -19,7 +19,10 @@ from docintel.evalx.retrieval import ChunkSpan, by_arm, clusters_for, score_cond
 EXIT_PASS, EXIT_FAIL, EXIT_ERROR = 0, 1, 2
 AUDIT_ARMS = ("bm25", "dense", "hybrid", "hybrid_score_weighted")
 AUDIT_KS = (5, 10)
-FIRST_ARM, FIRST_K = "hybrid_score_weighted", 5
+# Each mode has its own gate. Keyword search carries the combined one, so scrambling every
+# embedding moved combined recall by 1 point, and one gate on it let that index through.
+GATED_ARMS = ("hybrid_score_weighted", "bm25", "dense")
+GATED_K = 5
 
 
 def run_nightly(
@@ -59,25 +62,21 @@ def run_nightly(
         if not found.checked:
             raise ValueError("the access audit ran no queries")
 
-        first = not Path(baseline_path).exists()
-        baseline = GateRecords("", FIRST_ARM, FIRST_K, {})
-        if not first:
-            baseline = GateRecords.load(baseline_path)
-        if baseline.k not in (5, 10):
-            raise ValueError(f"baseline k must be 5 or 10, got {baseline.k}")
-        rows = score_condition(service, principal, questions, spans, [baseline.arm])
-        candidate = GateRecords(
-            index_version=rows[0]["index_version"] if rows else service.current_version(),
-            arm=baseline.arm,
-            k=baseline.k,
-            recall=by_arm(rows, f"recall@{baseline.k}").get(baseline.arm, {}),
-        )
-        report["candidate"] = asdict(candidate)
-        if first:
+        rows = score_condition(service, principal, questions, spans, GATED_ARMS)
+        version = rows[0]["index_version"] if rows else service.current_version()
+        recall = by_arm(rows, f"recall@{GATED_K}")
+        candidates = [GateRecords(version, a, GATED_K, recall.get(a, {})) for a in GATED_ARMS]
+        report["candidates"] = [asdict(c) for c in candidates]
+        if not Path(baseline_path).exists():
             raise ValueError(f"no baseline at {baseline_path}: accept these scores to make one")
-        gate = regression_gate(baseline, candidate, clusters=clusters_for(questions))
-        report["gate"] = asdict(gate)
-        code, status = (EXIT_PASS, "pass") if gate.passed else (EXIT_FAIL, "regression")
+        baseline = GateRecords.load_all(baseline_path)
+        if baseline.keys() != set(GATED_ARMS):
+            raise ValueError(f"the baseline covers {sorted(baseline)}, not {sorted(GATED_ARMS)}")
+        clusters = clusters_for(questions)
+        gates = {c.arm: regression_gate(baseline[c.arm], c, clusters=clusters) for c in candidates}
+        report["gates"] = {arm: asdict(gate) for arm, gate in gates.items()}
+        passed = all(gate.passed for gate in gates.values())
+        code, status = (EXIT_PASS, "pass") if passed else (EXIT_FAIL, "regression")
     except Exception as exc:  # anything that stops the check must not look like a pass
         report["error"] = f"{type(exc).__name__}: {exc}"
         code, status = EXIT_ERROR, "error"

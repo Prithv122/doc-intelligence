@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import math
-from collections.abc import Mapping
+from collections.abc import Iterable, Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -44,15 +44,32 @@ class GateRecords:
     @classmethod
     def load(cls, path: Path) -> GateRecords:
         try:
-            data = json.loads(Path(path).read_text(encoding="utf-8"))
-            return cls(
-                index_version=str(data["index_version"]),
-                arm=str(data["arm"]),
-                k=int(data["k"]),
-                recall={str(q): float(v) for q, v in data["recall"].items()},
-            )
+            return cls._from(json.loads(Path(path).read_text(encoding="utf-8")))
         except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
             raise GateInputError(f"cannot read gate records {path}: {exc!r}") from exc
+
+    @classmethod
+    def load_all(cls, path: Path) -> dict[str, GateRecords]:
+        """One run scored in several search modes, by mode."""
+        try:
+            found = [cls._from(d) for d in json.loads(Path(path).read_text(encoding="utf-8"))]
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            raise GateInputError(f"cannot read gate records {path}: {exc!r}") from exc
+        return {r.arm: r for r in found}
+
+    @classmethod
+    def _from(cls, data: Mapping) -> GateRecords:
+        return cls(
+            index_version=str(data["index_version"]),
+            arm=str(data["arm"]),
+            k=int(data["k"]),
+            recall={str(q): float(v) for q, v in data["recall"].items()},
+        )
+
+    @staticmethod
+    def save_all(records: Iterable[GateRecords], path: Path) -> None:
+        text = json.dumps([asdict(r) for r in records], indent=1) + "\n"
+        Path(path).write_text(text, encoding="utf-8", newline="\n")
 
     def save(self, path: Path) -> None:
         path = Path(path)

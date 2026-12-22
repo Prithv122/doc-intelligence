@@ -480,11 +480,11 @@ def eval_nightly(args) -> int:
 def eval_accept(args) -> int:
     """The last nightly scores become the baseline the next ones are held to."""
     found = json.loads((args.results / "nightly.json").read_text(encoding="utf-8"))
-    if "candidate" not in found or found["status"] == "leak":
+    if "candidates" not in found or found["status"] == "leak":
         print("the last nightly run has no scores that could be accepted", file=sys.stderr)
         return 2
-    _write_json(args.baseline, found["candidate"])
-    print(f"baseline is now {found['candidate']['index_version']}")
+    _write_json(args.baseline, found["candidates"])
+    print(f"baseline is now {found['candidates'][0]['index_version']}")
     return 0
 
 
