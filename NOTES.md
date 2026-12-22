@@ -77,6 +77,10 @@ compiled Python files, and its user cannot write any, so every start compiled th
 `UV_COMPILE_BYTECODE=1` moves that work to the build. In the same container the import takes 100 seconds with
 those files ignored and about 44 with them. The desktop was busy, so read these as a before and after only.
 
+**Published to a private GitHub repository.**
+Hosted CI passed on the first push (`f098c46`): lint, tests, the access audit with its planted hole, and the README
+table check. CI does not build the image or run the nightly job.
+
 ## Rejected approaches
 
 | Approach | Why rejected |
