@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import random
 from collections.abc import Sequence
+from functools import cached_property
+from importlib.metadata import version
 
 import numpy as np
 
@@ -17,10 +19,14 @@ RECOGNISER = "PP-OCRv5_mobile_rec"
 class PaddleReader:
     """PP-OCRv5 mobile. Orientation and unwarping stages are off: pages are near upright."""
 
-    name = f"paddle:{DETECTOR}+{RECOGNISER}"
-
     def __init__(self) -> None:
         self._engine = None
+
+    @cached_property
+    def name(self) -> str:
+        """Part of the cache key, so two engine versions never mix in one run."""
+        found = "+".join(f"{p}={version(p)}" for p in ("paddleocr", "paddlex", "paddlepaddle"))
+        return f"paddle:{DETECTOR}+{RECOGNISER}:{found}"
 
     def read(self, image: np.ndarray) -> list[TextLine]:
         if self._engine is None:

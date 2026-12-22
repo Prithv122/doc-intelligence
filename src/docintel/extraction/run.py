@@ -22,7 +22,7 @@ from docintel._vendor.extract.extract import (
 )
 from docintel.contracts import CONDITIONS, Document
 
-from .providers import ExtractionProvider, ProviderError, atomic_write
+from .providers import ContextOverflow, ExtractionProvider, ProviderError, atomic_write
 
 
 def extract_condition(
@@ -36,7 +36,8 @@ def extract_condition(
     """One row per document, in order, whatever happened.
 
     With `out_path`, rows are saved after every document and an answered row is reused while
-    the condition, text, prompt and model are unchanged. Rows with no answer are tried again.
+    the condition, text, prompt, model and options are unchanged. Rows with no answer are
+    tried again.
     """
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition!r}")
@@ -79,10 +80,11 @@ def _digest(provider: ExtractionProvider) -> str:
 def _reusable(row: dict, text: str, provider: ExtractionProvider) -> bool:
     if row["outcome"] in NO_ANSWER:
         return False
-    if (row["text_sha256"], row["prompt"], row["model"]) != (
+    if (row["text_sha256"], row["prompt"], row["model"], row.get("options")) != (
         _sha(text),
         DEFAULT_PROMPT,
         provider.model,
+        provider.options,
     ):
         return False
     # With the server down the digest is unknown; finished rows still stand.
@@ -129,8 +131,14 @@ def _extract(doc_id: str, text: str, provider: ExtractionProvider, condition: st
             else:
                 outcome = Outcome.INVALID_AFTER_REPAIR
     except ProviderError as exc:
-        outcome = Outcome.PROVIDER_UNAVAILABLE if exc.unavailable else Outcome.PROVIDER_ERROR
         failure = str(exc)
+        if isinstance(exc, ContextOverflow) and replies:
+            # The first answer was too long to send back for repair. Asking again gives the
+            # same answer, so this is the model's failure and is scored as one.
+            truncated = replies[0].finish_reason == "length"
+            outcome = Outcome.LENGTH_TRUNCATED if truncated else Outcome.INVALID_AFTER_REPAIR
+        else:
+            outcome = Outcome.PROVIDER_UNAVAILABLE if exc.unavailable else Outcome.PROVIDER_ERROR
 
     settings = [r.model_dump(mode="json") for r in extraction.settings] if extraction else []
     return {
@@ -138,6 +146,7 @@ def _extract(doc_id: str, text: str, provider: ExtractionProvider, condition: st
         "condition": condition,
         "prompt": DEFAULT_PROMPT,
         "model": provider.model,
+        "options": provider.options,
         "digest": _digest(provider),
         "answering_model": replies[-1].model if replies else "",
         "outcome": outcome.value,

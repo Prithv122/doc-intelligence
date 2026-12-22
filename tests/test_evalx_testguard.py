@@ -9,7 +9,8 @@ REPO = Path(__file__).resolve().parents[1]
 
 
 class FakeGit:
-    def __init__(self, plan_status="", tree_status="", tracked=True):
+    def __init__(self, plan_status="", tree_status="", tracked=True, unsaved=""):
+        self.unsaved = unsaved
         self.plan_status, self.tree_status, self.tracked = plan_status, tree_status, tracked
 
     def __call__(self, repo, *args):
@@ -19,6 +20,8 @@ class FakeGit:
             return "EVAL_PLAN.md"
         if args[0] == "rev-parse":
             return "abc123\n"
+        if "results/scan.json" in args:
+            return self.unsaved
         return self.plan_status if args[-1] == "EVAL_PLAN.md" else self.tree_status
 
 
@@ -81,3 +84,16 @@ def test_real_git_reads_this_repository():
     assert len(testguard.run_git(REPO, "rev-parse", "HEAD").strip()) == 40
     with pytest.raises(testguard.GitError):
         testguard.run_git(REPO, "ls-files", "--error-unmatch", "no-such-file")
+
+
+def test_check_writes_nothing(repo):
+    testguard.check_test_run(repo, git=FakeGit())
+    assert not (repo / "results").exists()
+
+
+def test_a_rerun_may_not_overwrite_uncommitted_scores(repo):
+    unsaved = FakeGit(unsaved="?? results/scan.json")
+    testguard.claim_test_run(repo, git=unsaved)
+    with pytest.raises(testguard.TestRunRefused, match="commit the earlier scores"):
+        testguard.claim_test_run(repo, reason="scorer bug", git=unsaved)
+    assert len(ledger(repo)) == 1

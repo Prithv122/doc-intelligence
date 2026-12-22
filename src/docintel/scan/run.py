@@ -14,7 +14,7 @@ from docintel.contracts import CONDITIONS, Document, PageReader, ScannedDocument
 from docintel.scan.align import align
 from docintel.scan.assemble import assemble
 from docintel.scan.degrade import DEGRADE_VERSION, LEVELS, degrade, page_seed, transform
-from docintel.scan.render import RENDER_VERSION, RenderedPages, render
+from docintel.scan.render import RENDER_VERSION, RenderedPages, drawing_versions, render
 
 Progress = Callable[[int, int, str, str], None]
 """Called as (done, total, doc_id, condition) after each document and condition."""
@@ -81,7 +81,7 @@ def _read_page(
         "page": page,
         "level": asdict(level),
         "reader": reader.name,
-        "renderer": RENDER_VERSION,
+        "renderer": [RENDER_VERSION, *drawing_versions()],
         "degrade": DEGRADE_VERSION,
     }
     digest = hashlib.sha256(json.dumps(key, sort_keys=True).encode()).hexdigest()

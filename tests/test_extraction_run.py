@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from docintel.extraction.providers import ProviderError
+from docintel.extraction.providers import ContextOverflow, ProviderError
 from docintel.extraction.run import extract_condition
 from test_extraction_fakes import Scripted, answer, document, record
 
@@ -105,3 +105,30 @@ def test_resume_redoes_a_document_whose_text_changed(tmp_path):
     rows = extract_condition(docs, {"a": TEXT + " more"}, provider, "ocr_s0", out_path=out)
     assert len(provider.calls) == 1
     assert rows[0]["n_settings"] == 0
+
+
+@pytest.mark.parametrize(
+    ("first", "outcome"),
+    [(('{"settings": [', "length"), "length_truncated"), (UNGROUNDED, "invalid_after_repair")],
+)
+def test_no_room_for_the_repair_is_a_failed_answer_not_an_outage(first, outcome):
+    row, _ = run(first, ContextOverflow("needs about 13581 tokens"))
+    assert row["outcome"] == outcome
+    assert row["error"] == "needs about 13581 tokens"
+    assert row["repair_used"] and row["validation_errors"]
+
+
+def test_no_room_for_the_first_question_stays_an_error():
+    row, _ = run(ContextOverflow("needs about 13581 tokens"))
+    assert row["outcome"] == "provider_error"
+
+
+def test_resume_redoes_rows_made_with_other_options(tmp_path):
+    out = tmp_path / "rows.jsonl"
+    docs = [document("a", TEXT)]
+    extract_condition(docs, {"a": TEXT}, Scripted(GOOD), "ocr_s0", out_path=out)
+    provider = Scripted(answer())
+    provider.options = {"num_ctx": 999}
+    rows = extract_condition(docs, {"a": TEXT}, provider, "ocr_s0", out_path=out)
+    assert len(provider.calls) == 1
+    assert rows[0]["options"] == {"num_ctx": 999}

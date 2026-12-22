@@ -10,6 +10,7 @@ from pathlib import Path
 
 PLAN = "EVAL_PLAN.md"
 LEDGER = "results/test_runs.jsonl"
+SCORES = ("results/scan_rows.json", "results/scan.json", "results/hypotheses.json")
 
 
 class TestRunRefused(RuntimeError):
@@ -34,18 +35,13 @@ def run_git(repo: Path, *args: str) -> str:
         raise GitError(f"git {' '.join(args)} failed: {getattr(exc, 'stderr', exc)}") from exc
 
 
-def claim_test_run(
+def check_test_run(
     repo: Path,
     *,
     reason: str | None = None,
     git: Callable[..., str] = run_git,
 ) -> dict:
-    """Record a test-split run, or raise `TestRunRefused`. Call before scoring anything.
-
-    The entry is written before the run, so a run that crashes still counts and repeating it
-    needs a reason too. `LEDGER` belongs in version control: without it a clean clone would
-    believe the split had never been scored.
-    """
+    """The entry a run would record, or `TestRunRefused`. Writes nothing."""
     repo = Path(repo)
     try:
         text = (repo / PLAN).read_text(encoding="utf-8")
@@ -55,6 +51,7 @@ def claim_test_run(
         commit = git(repo, "rev-parse", "HEAD").strip()
         # The ledger itself is excluded, or every rerun would look dirty.
         dirty = bool(git(repo, "status", "--porcelain", "--", ".", f":!{LEDGER}").strip())
+        unsaved = git(repo, "status", "--porcelain", "--", *SCORES).strip()
     except (OSError, GitError) as exc:
         raise TestRunRefused(f"{PLAN} is missing or uncommitted: {exc}") from exc
     if "Status: DRAFT" in text:
@@ -67,12 +64,30 @@ def claim_test_run(
         raise TestRunRefused(
             f"the test split was already scored (see {LEDGER}); give a reason to score it again"
         )
-    entry = {
+    if earlier and unsaved:
+        raise TestRunRefused("commit the earlier scores first; this run would overwrite them")
+    return {
         "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
         "commit": commit,
         "dirty": dirty,
         "reason": reason,
     }
+
+
+def claim_test_run(
+    repo: Path,
+    *,
+    reason: str | None = None,
+    git: Callable[..., str] = run_git,
+) -> dict:
+    """Record a test-split run, or raise `TestRunRefused`. Call before scoring anything.
+
+    The entry is written before the run, so a run that crashes still counts and repeating it
+    needs a reason too. `LEDGER` belongs in version control: without it a clean clone would
+    believe the split had never been scored.
+    """
+    entry = check_test_run(repo, reason=reason, git=git)
+    path = Path(repo) / LEDGER
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(json.dumps(entry) + "\n")

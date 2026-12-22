@@ -68,6 +68,19 @@ def test_scanned_chunks_map_to_source_spans():
     assert spans[chunks[-1].chunk_id] == (-1, -1)
 
 
+@pytest.mark.parametrize(
+    "first", ["# values.yaml key: 1", "#values.yaml key: 1", "```sql select 1"]
+)
+def test_recovered_text_is_never_parsed_as_markdown(first):
+    lines = [line(first, 100, start=0, end=20), line("after", 188, start=30, end=35)]
+    lines.append(line("```", 288, start=40, end=43))
+    scanned = assemble(DOC.doc_id, "ocr_s0", lines)
+    chunks, spans = chunk_scanned(scanned, DOC)
+    assert [c.text for c in chunks] == [scanned.text]
+    assert chunks[0].heading_path == ()
+    assert spans["d/x#0"] == (0, 43)
+
+
 def naive(a, b):
     previous = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):

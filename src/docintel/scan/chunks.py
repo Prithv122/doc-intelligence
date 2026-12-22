@@ -4,8 +4,31 @@ from __future__ import annotations
 
 from dataclasses import replace
 
-from docintel._vendor.rag.chunking import DEFAULT_MAX_CHARS, Chunk, chunk_heading
+from docintel._vendor.rag.chunking import (
+    DEFAULT_MAX_CHARS,
+    Block,
+    Chunk,
+    _pack,
+    _split_paragraphs,
+    chunk_heading,
+)
 from docintel.contracts import Document, ScannedDocument
+
+
+def _chunk_plain(document: Document, max_chars: int) -> list[Chunk]:
+    """Pack paragraphs with the same rules as `chunk_heading`, reading no markup.
+
+    A page has no markup, so "# values.yaml" on it is a code comment. Parsed as markdown it
+    would be taken for a heading and its whole paragraph would vanish from the index.
+    """
+    blocks = [
+        Block("prose", raw.strip(), start, start + len(raw), ())
+        for raw, start in _split_paragraphs(document.text)
+        if raw.strip()
+    ]
+    return _pack(
+        document, blocks, max_chars=max_chars, overlap_chars=0, break_on_heading_change=True
+    )
 
 
 def chunk_scanned(
@@ -19,7 +42,7 @@ def chunk_scanned(
         chunks = chunk_heading(document, max_chars=max_chars)
         return chunks, {c.chunk_id: (c.start, c.end) for c in chunks}
 
-    chunks = chunk_heading(replace(document, text=scanned.text), max_chars=max_chars)
+    chunks = _chunk_plain(replace(document, text=scanned.text), max_chars)
     spans: dict[str, tuple[int, int]] = {}
     for chunk in chunks:
         sources = [

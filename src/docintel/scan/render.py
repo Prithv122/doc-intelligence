@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import re
 import unicodedata
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from functools import cache, lru_cache
 from pathlib import Path
 
 import numpy as np
+import PIL
 from PIL import Image, ImageDraw, ImageFont
 
 from docintel.contracts import Document, TextLine
@@ -48,6 +50,13 @@ def _font(name: str, size: int) -> ImageFont.FreeTypeFont:
     if not path.is_file():
         raise FileNotFoundError(f"font not found: {path} (the repo's assets/ folder is needed)")
     return ImageFont.truetype(str(path), size, layout_engine=ImageFont.Layout.BASIC)
+
+
+@cache
+def drawing_versions() -> tuple[str, ...]:
+    """What else decides the pixels: the drawing library and the two font files."""
+    fonts = (hashlib.sha256((ASSETS / f).read_bytes()).hexdigest()[:16] for f in (_SANS, _MONO))
+    return (PIL.__version__, *fonts)
 
 
 def _glyph(font: ImageFont.FreeTypeFont, char: str) -> tuple:

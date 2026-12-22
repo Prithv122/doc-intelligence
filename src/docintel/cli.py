@@ -309,7 +309,7 @@ def study_score(args) -> int:
     from docintel.evalx import hypotheses, report
     from docintel.evalx.access import RememberedQueries
     from docintel.evalx.retrieval import by_arm, clusters_for, score_condition
-    from docintel.evalx.testguard import claim_test_run
+    from docintel.evalx.testguard import check_test_run, claim_test_run
     from docintel.index_pipeline import build_index_from_chunks
 
     documents, split = study.load_split()
@@ -318,6 +318,7 @@ def study_score(args) -> int:
     if {(s.doc_id, s.condition) for s in scans} != expected:
         print("the recovered text is incomplete; run `docintel scan run` first", file=sys.stderr)
         return 2
+    check_test_run(Path("."), reason=args.reason)  # before hours of work, not after
     embedder = RememberedQueries(_embedder(BGE))
     precomputed = study.reuse_vectors(args.reuse) if args.reuse else None
     # Everything slow or likely to fail is built before the one test run is claimed.
@@ -354,6 +355,7 @@ def study_score(args) -> int:
     decided = hypotheses.decide_retrieval(recall, clusters)
     _write_json(args.results / "hypotheses.json", {"hypotheses": decided})
     print(json.dumps(decided, indent=1))
+    print("H4 also needs these scores: run `docintel extract score` next")
     return 0
 
 
