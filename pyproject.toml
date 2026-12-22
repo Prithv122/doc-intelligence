@@ -27,7 +27,7 @@ docintel = "docintel.cli:main"
 # Local sentence embeddings for the real index.
 embed = ["sentence-transformers>=3.0"]
 # Page reading for the scan study.
-ocr = ["paddleocr>=3.7", "paddlepaddle==3.2.2"]
+ocr = ["paddleocr>=3.7", "onnxruntime>=1.20"]
 # The web app.
 ui = ["streamlit>=1.50", "httpx>=0.28"]
 # The nightly job.
