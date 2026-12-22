@@ -96,10 +96,49 @@ The protocol, the four hypotheses and the damage levels were [fixed in a commit]
 test score existed.
 
 <!-- generated:hypotheses:start -->
+| Id | Estimate | 95 % interval | Supported | Rule |
+|---|---|---|---|---|
+| H1 | +0.276 | [+0.189, +0.368] | yes | recall@5 markdown - ocr_s2: interval excludes 0 and estimate >= 0.05 |
+| H2 | +0.015 | [-0.047, +0.071] | no | (markdown - textlayer) - (textlayer - ocr_s0) > 0, interval excludes 0 |
+| H3 | +0.067 | [-0.023, +0.158] | no | (bm25 drop) - (dense drop), textlayer to ocr_s2, > 0, interval excludes 0 |
 <!-- generated:hypotheses:end -->
 
 <!-- generated:scan:start -->
+| Condition | Arm | Questions | recall@5 | recall@10 | nDCG@10 | Unreachable |
+|---|---|---|---|---|---|---|
+| markdown | bm25 | 134 | 0.724 [0.641, 0.799] | 0.776 [0.695, 0.847] | 0.652 [0.576, 0.722] | 1 |
+| markdown | dense | 134 | 0.575 [0.484, 0.662] | 0.657 [0.569, 0.735] | 0.513 [0.434, 0.589] | 1 |
+| markdown | hybrid_score_weighted | 134 | 0.739 [0.656, 0.813] | 0.791 [0.710, 0.863] | 0.683 [0.604, 0.756] | 1 |
+| textlayer | bm25 | 134 | 0.701 [0.619, 0.778] | 0.754 [0.664, 0.833] | 0.605 [0.524, 0.680] | 0 |
+| textlayer | dense | 134 | 0.463 [0.380, 0.549] | 0.567 [0.489, 0.645] | 0.367 [0.304, 0.432] | 0 |
+| textlayer | hybrid_score_weighted | 134 | 0.709 [0.621, 0.790] | 0.784 [0.699, 0.858] | 0.604 [0.524, 0.677] | 0 |
+| ocr_s0 | bm25 | 134 | 0.679 [0.592, 0.761] | 0.731 [0.640, 0.813] | 0.596 [0.514, 0.674] | 0 |
+| ocr_s0 | dense | 134 | 0.425 [0.338, 0.515] | 0.530 [0.442, 0.616] | 0.350 [0.282, 0.421] | 0 |
+| ocr_s0 | hybrid_score_weighted | 134 | 0.694 [0.603, 0.778] | 0.761 [0.674, 0.838] | 0.595 [0.514, 0.670] | 0 |
+| ocr_s1 | bm25 | 134 | 0.687 [0.600, 0.767] | 0.731 [0.640, 0.813] | 0.600 [0.516, 0.678] | 0 |
+| ocr_s1 | dense | 134 | 0.425 [0.338, 0.515] | 0.537 [0.451, 0.621] | 0.359 [0.290, 0.429] | 0 |
+| ocr_s1 | hybrid_score_weighted | 134 | 0.687 [0.595, 0.770] | 0.769 [0.684, 0.843] | 0.593 [0.514, 0.667] | 0 |
+| ocr_s2 | bm25 | 134 | 0.493 [0.401, 0.580] | 0.530 [0.437, 0.617] | 0.401 [0.319, 0.480] | 0 |
+| ocr_s2 | dense | 134 | 0.321 [0.234, 0.414] | 0.381 [0.289, 0.474] | 0.255 [0.189, 0.325] | 0 |
+| ocr_s2 | hybrid_score_weighted | 134 | 0.463 [0.366, 0.556] | 0.575 [0.478, 0.664] | 0.420 [0.337, 0.500] | 0 |
+| ocr_s3 | bm25 | 134 | 0.187 [0.114, 0.265] | 0.269 [0.192, 0.351] | 0.173 [0.114, 0.239] | 0 |
+| ocr_s3 | dense | 134 | 0.194 [0.126, 0.268] | 0.254 [0.178, 0.333] | 0.149 [0.101, 0.203] | 0 |
+| ocr_s3 | hybrid_score_weighted | 134 | 0.239 [0.167, 0.315] | 0.328 [0.238, 0.421] | 0.198 [0.138, 0.264] | 0 |
 <!-- generated:scan:end -->
+
+What this shows, for the hybrid search the app uses:
+
+- **Clean and lightly damaged scans cost about 5 points.** Recall@5 went from 0.739 on the original files to
+  0.694 on clean scans and 0.687 on light damage.
+- **It falls sharply after that.** At medium damage, with a median of 8 % of characters wrong, it was 0.463; at
+  heavy damage, 0.239. At medium damage 39 of the 134 questions got worse and 2 got better.
+- **Most of the loss is misread characters.** The same pages with perfect characters scored 0.709, so losing
+  the markup explains 0.030 of the 0.276 drop.
+- **Two of my three retrieval guesses failed.** I expected lost structure to cost more than misreading on a clean
+  scan, and lexical search to suffer more than dense search. Neither difference could be told from zero.
+
+In practice: measure the character error of an archive before trusting search over it. Around 1 to 2 % overall
+cost little here, and around 10 % cost a lot. I did not test between them.
 
 ### Extraction
 
