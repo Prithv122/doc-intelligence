@@ -22,6 +22,9 @@ class Settings(BaseSettings):
     results_dir: Path = Path("results")
     audit_log: Path = Path("logs/audit.jsonl")
 
+    metrics_token: str | None = None
+    """When set, `/metrics` needs it as a bearer token. Unset leaves `/metrics` open."""
+
     answer_provider: str = "none"
     """`none` returns the passages without a written answer; `ollama` writes one locally."""
     answer_model: str = "qwen2.5:7b-instruct-q4_K_M"

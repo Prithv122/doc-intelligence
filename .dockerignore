@@ -1,0 +1,11 @@
+# Allow-list: nothing enters the build context unless named, so secrets and data stay out.
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!LICENSE
+!src
+!app
+!.streamlit/config.toml
+**/__pycache__
+**/*.pyc

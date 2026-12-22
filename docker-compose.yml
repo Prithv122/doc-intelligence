@@ -1,0 +1,37 @@
+# Set DOCINTEL_JWT_SECRET_KEY (32 characters or more) before `docker compose up`.
+# Ports are published on this machine only; put a TLS proxy in front to expose them.
+services:
+  api:
+    build: .
+    image: doc-intelligence
+    environment:
+      DOCINTEL_JWT_SECRET_KEY: ${DOCINTEL_JWT_SECRET_KEY:?set DOCINTEL_JWT_SECRET_KEY}
+      DOCINTEL_ANSWER_PROVIDER: ${DOCINTEL_ANSWER_PROVIDER:-none}
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
+      DOCINTEL_METRICS_TOKEN: ${DOCINTEL_METRICS_TOKEN:-}
+    volumes:
+      - ./index:/app/index:ro
+      - ./results:/app/results:ro
+      # Registration writes users.json here, so uid 10001 needs write access.
+      - ./data:/app/data
+      - audit:/app/logs
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  app:
+    image: doc-intelligence
+    command: ["streamlit", "run", "app/streamlit_app.py", "--server.address=0.0.0.0", "--server.headless=true"]
+    environment:
+      DOCINTEL_API_URL: http://api:8000
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=4)"]
+      interval: 30s
+      timeout: 5s
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8501:8501"
+
+volumes:
+  audit:

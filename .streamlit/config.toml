@@ -1,0 +1,32 @@
+# A reading room: cool paper, ink, and one blue for the things you can act on.
+[theme]
+font = "sans-serif"
+headingFont = "serif"
+baseRadius = "0.3rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#1d5c8a"
+backgroundColor = "#fbfcfd"
+secondaryBackgroundColor = "#eef2f5"
+textColor = "#17232e"
+linkColor = "#175079"
+borderColor = "#c9d3dc"
+
+[theme.dark]
+primaryColor = "#2f74a8"
+backgroundColor = "#11181f"
+secondaryBackgroundColor = "#1a242e"
+textColor = "#e3eaf1"
+linkColor = "#8cc3ea"
+borderColor = "#34434f"
+
+[client]
+toolbarMode = "minimal"
+showErrorDetails = "none"
+
+[server]
+maxUploadSize = 1
+
+[browser]
+gatherUsageStats = false
