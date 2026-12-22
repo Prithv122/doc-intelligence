@@ -6,7 +6,7 @@ import hashlib
 import random
 from collections.abc import Sequence
 from functools import cached_property
-from importlib.metadata import version
+from importlib.metadata import PackageNotFoundError, version
 
 import numpy as np
 
@@ -14,6 +14,13 @@ from docintel.contracts import TextLine
 
 DETECTOR = "PP-OCRv5_mobile_det"
 RECOGNISER = "PP-OCRv5_mobile_rec"
+
+
+def _version(package: str) -> str:
+    try:
+        return version(package)
+    except PackageNotFoundError:  # without the `ocr` extra, only reading a page should fail
+        return "none"
 
 
 class PaddleReader:
@@ -28,7 +35,7 @@ class PaddleReader:
     @cached_property
     def name(self) -> str:
         """Part of the cache key, so two engine versions never mix in one run."""
-        found = "+".join(f"{p}={version(p)}" for p in ("paddleocr", "paddlex", "onnxruntime"))
+        found = "+".join(f"{p}={_version(p)}" for p in ("paddleocr", "paddlex", "onnxruntime"))
         return f"paddle:{DETECTOR}+{RECOGNISER}:{found}"
 
     def read(self, image: np.ndarray) -> list[TextLine]:
