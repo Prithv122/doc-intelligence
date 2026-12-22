@@ -48,6 +48,7 @@ Thumbs.db
 # Built locally (see README)
 /index/
 /logs/
+/results/nightly.json
 /data/users.json*
 /data/pages/
 /data/ocr_cache/

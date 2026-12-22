@@ -49,3 +49,11 @@ rendered pages, one corpus and one OCR engine.
 Before anything is returned, the account and the restrictions are read again. If they changed, the question
 runs once more from the start. If they changed again, the user is asked to retry. If the restrictions file is
 missing or broken, nobody gets results, because the other choice hands withdrawn documents back.
+
+### Q8. What did the scan study find, and what did you get wrong?
+
+Medium damage, about 8 % of characters wrong in the typical document, cut recall@5 from 0.739 to 0.463. Clean and
+light scans cost about 5 points. I had also guessed that losing headings and markup would hurt more than
+misreading on a clean scan, and that lexical search would suffer more than dense search. Neither difference
+could be told from zero, which means this data cannot settle them, not that they are equal. The plan and the pass
+rules were committed before any score existed, and the test questions were scored once.
