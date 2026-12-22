@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import altair as alt
 
+_TICKS = alt.Axis(tickCount=5)
+
 
 def _base(rows: list[dict], tooltips: list) -> alt.Chart:
     order = [r["label"] for r in rows]
@@ -24,7 +26,7 @@ def interval_chart(rows: list[dict], title: str, colour: str) -> alt.LayerChart:
         ],
     )
     dot = base.mark_point(color=colour, filled=True, size=90, opacity=1).encode(
-        x=alt.X("mean:Q", title=title, scale=alt.Scale(zero=True))
+        x=alt.X("mean:Q", title=title, scale=alt.Scale(zero=True), axis=_TICKS)
     )
     whisker = base.mark_rule(strokeWidth=2, color=colour).encode(x="lo:Q", x2="hi:Q")
     return alt.layer(whisker, dot).properties(height=alt.Step(34))
@@ -34,4 +36,4 @@ def bar_chart(rows: list[dict], title: str, colour: str) -> alt.Chart:
     """Bars from zero; a negative value points left."""
     base = _base(rows, [alt.Tooltip("mean:Q", title=title, format=".3f")])
     bars = base.mark_bar(color=colour, size=16, cornerRadiusEnd=4)
-    return bars.encode(x=alt.X("mean:Q", title=title)).properties(height=alt.Step(34))
+    return bars.encode(x=alt.X("mean:Q", title=title, axis=_TICKS)).properties(height=alt.Step(34))

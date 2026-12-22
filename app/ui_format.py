@@ -77,18 +77,24 @@ def stage_rows(recall: list[dict]) -> list[dict]:
     ]
 
 
+_CLAIMS = {
+    "H1": "Medium scan damage costs retrieval at least 5 points",
+    "H2": "Lost structure costs more than misread characters on a clean scan",
+    "H3": "Misreading hurts keyword search more than embedding search",
+    "H4": "Medium scan damage costs extraction more than retrieval",
+}
+
+
 def hypothesis_rows(data) -> list[dict]:
     rows = []
     for item in (data.get("hypotheses") or []) if isinstance(data, dict) else []:
         try:
             rows.append(
                 {
-                    "Claim": str(item["id"]),
-                    "Estimate": float(item["estimate"]),
-                    "Lower": float(item["low"]),
-                    "Upper": float(item["high"]),
+                    "Claim": _CLAIMS.get(item["id"], str(item["id"])),
+                    "Difference": f"{float(item['estimate']):+.3f}",
+                    "95 % interval": f"{float(item['low']):+.3f} to {float(item['high']):+.3f}",
                     "Supported": "Yes" if item["supported"] is True else "No",
-                    "Rule": str(item["rule"]),
                 }
             )
         except (KeyError, TypeError, ValueError):
@@ -104,13 +110,13 @@ def audit_verdict(data) -> tuple[str, str]:
     except (KeyError, TypeError, ValueError):
         return "unknown", "The audit file does not have the expected fields."
     if leaked:
-        return "fail", f"{leaked} forbidden passages appeared across {checked} queries."
+        return "fail", f"{leaked} forbidden passages appeared across {checked:,} queries."
     if checked <= 0:
         return "unknown", "The audit ran no queries."
     caught = data.get("control_caught")
     if caught is False:
         return "fail", "The deliberately broken filter was not caught, so the audit proves nothing."
-    clean = f"No forbidden passage in {checked} queries"
+    clean = f"No forbidden passage in {checked:,} queries"
     if caught is not True:
         return "unknown", f"{clean}, but the file does not record the broken-filter control."
     return "pass", f"{clean}, and the broken filter was caught."

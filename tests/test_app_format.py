@@ -72,6 +72,14 @@ def test_stage_losses_need_both_ends():
     assert stage["label"] == "Lost structure" and stage["mean"] == pytest.approx(0.2)
 
 
+def test_tested_claims_are_in_words():
+    row = {"id": "H1", "estimate": 0.2761, "low": 0.189, "high": 0.3684, "supported": True}
+    (shown,) = ui_format.hypothesis_rows({"hypotheses": [row]})
+    assert "scan damage" in shown["Claim"] and shown["Supported"] == "Yes"
+    assert shown["Difference"] == "+0.276" and shown["95 % interval"] == "+0.189 to +0.368"
+    assert ui_format.hypothesis_rows({"hypotheses": [{"id": "H1"}]}) == []
+
+
 def test_audit_verdict():
     good = {"checked": 10, "candidate_leaks": 0, "result_leaks": 0, "control_caught": True}
     assert ui_format.audit_verdict(good)[0] == "pass"

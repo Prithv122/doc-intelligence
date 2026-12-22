@@ -179,7 +179,8 @@ def results_page(token: str) -> None:
             chart(stages, "Recall lost", intervals=False)
         if claims := hypothesis_rows(api().result(token, "hypotheses")):
             st.subheader("Tested claims")
-            st.dataframe(claims, hide_index=True)
+            st.table(claims, hide_index=True)
+            st.caption("The claims and their pass rules were fixed before any score existed.")
 
     st.header("Access audit")
     audit = api().result(token, "acl_audit")
