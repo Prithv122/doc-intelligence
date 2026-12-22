@@ -57,3 +57,10 @@ light scans cost about 5 points. I had also guessed that losing headings and mar
 misreading on a clean scan, and that lexical search would suffer more than dense search. Neither difference
 could be told from zero, which means this data cannot settle them, not that they are equal. The plan and the pass
 rules were committed before any score existed, and the test questions were scored once.
+
+### Q9. Does scanning hurt extraction more than search?
+
+I cannot say, and I would not trust my own headline number. F1 fell from 0.681 to 0.364, but one section holds 14 of
+the 51 labelled settings. Without it the fall is 0.540 to 0.462, and the answer to the question changes sign.
+The interval said so already: it runs from −0.72 to +0.43. Next time I would choose sections so that no single one
+can decide the result.

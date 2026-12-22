@@ -58,6 +58,12 @@ search mode now has its own gate and all of them must pass. Lesson: plant the fa
 my test fixture broke every mode at once and hid this. It also says that on these questions embeddings add
 little to recall@5.
 
+**One section decided the extraction result.**
+H4 came out at +0.093 with an interval from −0.723 to +0.430. `extension-0015` holds 14 of the 51 labelled
+settings: all found in the original, none on the scan. Without it the estimate is −0.229. I kept the planned
+result as the headline and marked the second one as looked at afterwards. Lesson: check how the labels are
+spread over documents before fixing the plan, not after.
+
 ## Rejected approaches
 
 | Approach | Why rejected |

@@ -108,6 +108,7 @@ test score existed.
 | H1 | +0.276 | [+0.189, +0.368] | yes | recall@5 markdown - ocr_s2: interval excludes 0 and estimate >= 0.05 |
 | H2 | +0.015 | [-0.047, +0.071] | no | (markdown - textlayer) - (textlayer - ocr_s0) > 0, interval excludes 0 |
 | H3 | +0.067 | [-0.023, +0.158] | no | (bm25 drop) - (dense drop), textlayer to ocr_s2, > 0, interval excludes 0 |
+| H4 | +0.093 | [-0.723, +0.430] | no | relative F1 drop - relative recall@5 drop, markdown to ocr_s2, > 0, interval excludes 0 (independent bootstraps) |
 <!-- generated:hypotheses:end -->
 
 <!-- generated:scan:start -->
@@ -150,7 +151,20 @@ cost little here, and around 10 % cost a lot. I did not test between them.
 ### Extraction
 
 <!-- generated:extraction:start -->
+| Condition | Documents | Micro F1 |
+|---|---|---|
+| markdown | 45 | 0.681 [0.383, 0.857] |
+| ocr_s2 | 45 | 0.364 [0.175, 0.621] |
 <!-- generated:extraction:end -->
+
+**This part is inconclusive.** I expected extraction to lose more than retrieval, and 45 sections are too few to
+tell. One section holds 14 of the 51 labelled settings; the model read it perfectly from the original and failed
+on the scan. Leaving it out, which I tried after seeing the result, F1 goes from 0.540 to 0.462 and extraction
+loses less than retrieval, not more. The model also failed on 12 of the 45 original sections, mostly by not
+quoting the text exactly, and on 8 of the scans. A failed section counts as nothing found.
+
+One result needs no interval: of the 17 quotes the model gave from scans, none matches the true page text. It
+copied misread characters faithfully (`defaut_colation`), so check a quote against the page image, not the OCR.
 
 ### Limits
 
