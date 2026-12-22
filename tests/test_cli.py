@@ -10,6 +10,7 @@ import pytest
 from docintel import cli, index_format, study
 from docintel.acl import UserStore
 from docintel.contracts import CONDITIONS
+from docintel.fixtures import HashEmbedder
 
 
 @pytest.fixture
@@ -61,6 +62,20 @@ def test_a_short_demo_password_is_refused(tmp_path, monkeypatch):
     monkeypatch.setenv("DOCINTEL_DEMO_PASSWORD", "short")
     assert cli.main(["users", "seed", "--users", str(tmp_path / "users.json")]) == 2
     assert not (tmp_path / "users.json").exists()
+
+
+def test_a_build_can_reuse_the_live_vectors(small_index, monkeypatch, capsys):
+    where, _ = small_index
+    embedded = []
+    encode = HashEmbedder.encode_documents
+    monkeypatch.setattr(
+        HashEmbedder,
+        "encode_documents",
+        lambda s, texts: embedded.extend(texts) or encode(s, texts),
+    )
+    build = ["index", "build", "--embedder", "hash", "--version", "v2", "--no-current"]
+    assert cli.main([*build, "--reuse-live", *where]) == 0
+    assert embedded == [] and "reused" in capsys.readouterr().out
 
 
 @pytest.mark.parametrize("passes", [True, False])

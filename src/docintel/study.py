@@ -16,6 +16,7 @@ from pathlib import Path
 import numpy as np
 
 from docintel._vendor.rag.chunking import Chunk, chunk_heading
+from docintel._vendor.rag.dense import l2_normalise
 from docintel._vendor.rag.groundtruth import Question, load_questions
 from docintel.contracts import ChunkACL, Document, Principal, ScannedDocument, TextLine
 from docintel.evalx.retrieval import ChunkSpan
@@ -104,7 +105,7 @@ def reuse_vectors(index_dir: Path) -> dict[str, np.ndarray]:
     with (index_dir / "chunks.jsonl").open(encoding="utf-8") as handle:
         texts = {(row := json.loads(line))["chunk_id"]: row["text"] for line in handle}
     ids = json.loads((index_dir / "dense" / "meta.json").read_text(encoding="utf-8"))["chunk_ids"]
-    vectors = np.load(index_dir / "dense" / "vectors.npy")
+    vectors = l2_normalise(np.load(index_dir / "dense" / "vectors.npy"))
     return {text_key(texts[cid]): vectors[row] for row, cid in enumerate(ids)}
 
 

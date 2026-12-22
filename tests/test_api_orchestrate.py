@@ -18,7 +18,7 @@ def test_jobs_run_the_cli_and_fail_loudly():
     name = jobs.build_index(run=run)
     jobs.nightly_eval(name, run=run)
     built, checked = (c[0] for c in calls)
-    assert built[1:3] == ["index", "build"] and "--no-current" in built
+    assert built[1:3] == ["index", "build"] and {"--no-current", "--reuse-live"} <= set(built)
     assert built[built.index("--version") + 1] == name == validate_version(name)
     assert checked[1:] == ["eval", "nightly", "--version", name, "--promote"]
     assert all(check for _, check in calls)

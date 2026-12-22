@@ -1,5 +1,6 @@
 import json
 import shutil
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -7,7 +8,12 @@ import pytest
 from docintel import index_format
 from docintel.acl import RestrictionStore, generate_acls
 from docintel.fixtures import HashEmbedder
-from docintel.index_pipeline import build_index, build_index_from_chunks, text_key
+from docintel.index_pipeline import (
+    build_index,
+    build_index_from_chunks,
+    live_vectors,
+    text_key,
+)
 from docintel.query_pipeline import IndexQueryService
 
 Q = "How do I cap the buffer pool?"
@@ -244,6 +250,46 @@ def test_precomputed_vectors_are_not_embedded_again(tmp_path, documents, chunks)
     build(tmp_path, documents, "v2")
     a, b = (index_format.load_index(tmp_path, v).dense.vectors for v in ("v1", "v2"))
     assert np.allclose(a, b)
+
+
+def rebuild_from_live(path, documents, version):
+    embedder = Counting()
+    build_index(
+        documents,
+        acls_for,
+        embedder,
+        version,
+        path,
+        embed_version="1",
+        precomputed=live_vectors(path, embedder.name, "1"),
+    )
+    return embedder.encoded
+
+
+def test_a_rebuild_embeds_only_what_changed(tmp_path, documents):
+    build(tmp_path, documents, "v1")
+    assert rebuild_from_live(tmp_path, documents, "v2") == []
+    a, b = (index_format.load_index(tmp_path, v).dense.vectors for v in ("v1", "v2"))
+    assert np.array_equal(a, b)
+
+    edited = replace(documents[0], text=documents[0].text + "\n\n# New part\n\nJust added.")
+    encoded = rebuild_from_live(tmp_path, [edited, *documents[1:]], "v3")
+    assert encoded and all("Just added." in text for text in encoded)
+
+
+def test_vectors_of_another_model_or_embed_version_are_not_reused(tmp_path, documents):
+    build(tmp_path, documents, "v1")
+    assert live_vectors(tmp_path, "hash-64", "1")
+    assert live_vectors(tmp_path, "hash-96", "1") == {}
+    assert live_vectors(tmp_path, "hash-64", "2") == {}
+
+
+def test_without_a_sound_live_version_nothing_is_reused(tmp_path, documents):
+    assert live_vectors(tmp_path, "hash-64", "1") == {}
+    build(tmp_path, documents, "v1")
+    vectors = tmp_path / "v1" / "dense" / "vectors.npy"
+    vectors.write_bytes(vectors.read_bytes()[:-1] + b"x")
+    assert live_vectors(tmp_path, "hash-64", "1") == {}
 
 
 def test_precomputed_vector_of_wrong_size_is_refused(tmp_path, documents, chunks):

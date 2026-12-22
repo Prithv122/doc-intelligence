@@ -59,14 +59,18 @@ def _fixture_inputs():
 def index_build(args) -> int:
     from docintel import study
     from docintel.acl import generate_acls
-    from docintel.index_pipeline import build_index
+    from docintel.index_pipeline import build_index, live_vectors
 
     documents = study.load_corpus(args.corpus)
+    embedder = _embedder(args.embedder)
     precomputed = study.reuse_vectors(args.reuse) if args.reuse else None
+    if args.reuse_live:
+        precomputed = live_vectors(args.index_dir, embedder.name, args.embed_version)
+        print(f"{len(precomputed)} live vectors can be reused", flush=True)
     manifest = build_index(
         documents,
         lambda chunks: generate_acls(chunks, ACL_SEED),
-        _embedder(args.embedder),
+        embedder,
         args.version,
         args.index_dir,
         embed_version=args.embed_version,
@@ -538,7 +542,13 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--corpus", type=Path, default=Path("data/corpus/docs.jsonl.gz"))
     p.add_argument("--embedder", default=BGE, help="a sentence-transformers model, or `hash`")
     p.add_argument("--embed-version", default="1")
-    p.add_argument("--reuse", type=Path, help="a production-rag `heading` index to take vectors of")
+    source = p.add_mutually_exclusive_group()
+    source.add_argument(
+        "--reuse", type=Path, help="a production-rag `heading` index to take vectors of"
+    )
+    source.add_argument(
+        "--reuse-live", action="store_true", help="embed only text the live version does not hold"
+    )
     p.add_argument("--no-current", action="store_true", help="build without switching to it")
     command(index, "list", index_list, "list versions; * marks the current one")
     p = command(index, "use", index_use, "switch the current version")

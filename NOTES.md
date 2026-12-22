@@ -89,6 +89,18 @@ the model download, 133 after a restart. The desktop was at full load, so read t
 The health check now allows 15 minutes to start, so a stack with no index takes that long to report a failure;
 the log says why.
 
+**The nightly job, run end to end in Dagster on the real index.**
+It passed and put the new version live: 0 leaks in 8,544 checks, no change in any search mode. As first written it
+embedded all 22,789 chunks every night, about 2.4 hours at the speed measured on the busy desktop, with nothing
+changed. It now takes the live vector of any text the live version already holds, unless the model or embed
+version differs or the live version is damaged. The build step took 73 seconds and the checks 42 minutes. The new
+version is identical to `v1` file by file, and 64 random chunks embedded afresh match their reused vectors to
+within 0.0000002.
+
+A test caught one fault on the way: a build scaled every vector to unit length, reused ones included, and scaling
+again changed the last bit of 537 of them. Repeated nightly, that is a slow drift. Reused vectors are now stored as
+given. The run started the job by hand. The 02:00 schedule itself has not been left to fire.
+
 ## Rejected approaches
 
 | Approach | Why rejected |
@@ -101,5 +113,6 @@ the log says why.
 ## Open questions
 
 - [ ] The answer cache keyed by access scope is built and tested but not switched on: the app answers fresh.
+- [ ] Nightly versions are never deleted: about 63 MB each. Old ones need a rule, since a user may have pinned one.
 - [ ] Real photographs of pages, not synthetic damage.
 - [ ] A larger extraction model on the same scans.

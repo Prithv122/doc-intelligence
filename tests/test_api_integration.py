@@ -75,7 +75,7 @@ def test_the_factory_loads_the_index_before_any_question(client, monkeypatch):
     )
     assert client.get("/readyz").status_code == 503
     with client:
-        deadline = time.monotonic() + 30
+        deadline = time.monotonic() + 180  # imports torch when it is installed
         while client.get("/readyz").status_code != 200:
             assert time.monotonic() < deadline, "never became ready"
             time.sleep(0.01)

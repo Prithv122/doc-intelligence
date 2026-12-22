@@ -97,6 +97,9 @@ check let it through, because keyword search carries the combined score (recall@
 mode now has its own gate. The faulty copy is refused, with embedding search down from 0.556 to 0, and a clean
 rebuild passes with no change.
 
+The job runs in Dagster, daily at 02:00: `uv sync --all-groups --extra embed --extra orchestrate`, then `uv run
+dagster dev -m docintel.orchestrate.definitions`. It embeds only text the live version does not already hold.
+
 ### What scanning costs
 
 The protocol, the four hypotheses and the damage levels were [fixed in a commit](EVAL_PLAN.md) before any

@@ -14,9 +14,13 @@ Runner = Callable[..., object]
 
 
 def build_index(run: Runner = subprocess.run) -> str:
-    """Built beside the live version. It goes live only if the evaluation passes."""
+    """Built beside the live version. It goes live only if the evaluation passes. Unchanged
+    text keeps its live vector: embedding the whole corpus takes hours without a GPU."""
     name = f"nightly-{datetime.now(UTC):%Y%m%d-%H%M%S}"
-    run(["docintel", "index", "build", "--version", name, "--no-current"], check=True)
+    run(
+        ["docintel", "index", "build", "--version", name, "--no-current", "--reuse-live"],
+        check=True,
+    )
     return name
 
 

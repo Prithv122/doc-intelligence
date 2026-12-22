@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
@@ -17,10 +18,34 @@ from .lexical import build_weights
 
 AclsFor = Callable[[Sequence[Chunk]], Mapping[str, ChunkACL]]
 
+log = logging.getLogger(__name__)
+
 
 def text_key(text: str) -> str:
     """Key of `precomputed`: the sha256 of the exact text that gets embedded."""
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _embed_texts(chunks: Sequence[Chunk], chunker: str) -> list[str]:
+    breadcrumb = chunker in CHUNKERS and USES_BREADCRUMB[chunker]
+    return [c.embed_text(with_breadcrumb=breadcrumb) for c in chunks]
+
+
+def live_vectors(index_dir: Path, embed_model: str, embed_version: str) -> dict[str, np.ndarray]:
+    """The live version's vectors as `precomputed`, so a rebuild embeds only new text.
+
+    Empty, which means embed everything, if there is no live version, if it is damaged, or
+    if its vectors come from another model or embed version."""
+    try:
+        live = index_format.load_index(index_dir, index_format.read_current(index_dir))
+    except index_format.IndexFormatError as exc:
+        log.warning("no live vectors to reuse: %s", exc)
+        return {}
+    manifest = live.manifest
+    if (manifest.embed_model, manifest.embed_version) != (embed_model, embed_version):
+        return {}
+    texts = _embed_texts(live.chunks, manifest.chunker)
+    return {text_key(t): v for t, v in zip(texts, live.dense.vectors, strict=True)}
 
 
 def build_index(
@@ -101,8 +126,7 @@ def _build(
     if any(rule.chunk_id != cid for rule, cid in zip(rules, ids, strict=True)):
         raise ValueError("an access rule is filed under another chunk's id")
 
-    breadcrumb = chunker in CHUNKERS and USES_BREADCRUMB[chunker]
-    texts = [c.embed_text(with_breadcrumb=breadcrumb) for c in chunks]
+    texts = _embed_texts(chunks, chunker)
     return index_format.write_index(
         index_dir,
         version=version,
@@ -122,12 +146,15 @@ def _build(
 def _vectors(
     texts: Sequence[str], embedder: Embedder, precomputed: Mapping[str, np.ndarray]
 ) -> np.ndarray:
+    """`precomputed` holds unit vectors and is stored as given: scaling one again can change
+    its last bit, and a nightly rebuild would do that every night."""
     keys = [text_key(t) for t in texts]
     known = {key: precomputed[key] for key in keys if key in precomputed}
     missing = {key: text for key, text in zip(keys, texts, strict=True) if key not in known}
     if missing:
-        fresh = embedder.encode_documents(list(missing.values()))
+        fresh = np.asarray(embedder.encode_documents(list(missing.values())), dtype=np.float32)
+        fresh = l2_normalise(fresh)
         known.update(zip(missing, fresh, strict=True))
     if any(np.shape(v) != (embedder.dim,) for v in known.values()):
         raise ValueError(f"every vector must have {embedder.dim} values, as {embedder.name} does")
-    return l2_normalise(np.asarray([known[key] for key in keys], dtype=np.float32))
+    return np.asarray([known[key] for key in keys], dtype=np.float32)
