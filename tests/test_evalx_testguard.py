@@ -93,7 +93,12 @@ def test_check_writes_nothing(repo):
 
 def test_a_rerun_may_not_overwrite_uncommitted_scores(repo):
     unsaved = FakeGit(unsaved="?? results/scan.json")
-    testguard.claim_test_run(repo, git=unsaved)
+    testguard.claim_test_run(repo, git=FakeGit())
     with pytest.raises(testguard.TestRunRefused, match="commit the earlier scores"):
         testguard.claim_test_run(repo, reason="scorer bug", git=unsaved)
     assert len(ledger(repo)) == 1
+
+
+def test_uncommitted_scores_are_safe_even_if_the_ledger_is_lost(repo):
+    with pytest.raises(testguard.TestRunRefused, match="commit the earlier scores"):
+        testguard.check_test_run(repo, git=FakeGit(unsaved=" M results/scan.json"))

@@ -454,10 +454,7 @@ def eval_nightly(args) -> int:
     from docintel.evalx.nightly import run_nightly
     from docintel.evalx.retrieval import ChunkSpan
 
-    if args.latest:
-        version = index_format.list_versions(args.index_dir)[-1].version
-    else:
-        version = index_format.read_current(args.index_dir)
+    version = args.version or index_format.read_current(args.index_dir)
     index = index_format.load_index(args.index_dir, version)
     embedder = RememberedQueries(_embedder(index.manifest.embed_model))
     questions = [q for q in load_questions(study.QUESTIONS) if q.is_answerable]
@@ -508,7 +505,13 @@ def serve(args) -> int:
     import uvicorn
 
     uvicorn.run(
-        "docintel.api:build_app", factory=True, host=args.host, port=args.port, access_log=False
+        "docintel.api:build_app",
+        factory=True,
+        host=args.host,
+        port=args.port,
+        access_log=False,
+        # Otherwise a local caller could name its own address and escape the login limits.
+        proxy_headers=False,
     )
     return 0
 
@@ -590,7 +593,7 @@ def parser() -> argparse.ArgumentParser:
     evaluate = group("eval", "regression checks")
     p = command(evaluate, "nightly", eval_nightly, "leak audit plus recall gate; exit 1 on either")
     p.add_argument("--baseline", type=Path, default=BASELINE)
-    p.add_argument("--latest", action="store_true", help="check the newest, not the live one")
+    p.add_argument("--version", help="check this version, not the live one")
     p.add_argument("--promote", action="store_true", help="make it the live version if it passes")
 
     p = command(evaluate, "accept", eval_accept, "make the last nightly scores the baseline")

@@ -22,7 +22,7 @@ def _chunk_plain(document: Document, max_chars: int) -> list[Chunk]:
     would be taken for a heading and its whole paragraph would vanish from the index.
     """
     blocks = [
-        Block("prose", raw.strip(), start, start + len(raw), ())
+        Block("prose", raw.strip(), start + len(raw) - len(raw.lstrip()), start + len(raw), ())
         for raw, start in _split_paragraphs(document.text)
         if raw.strip()
     ]

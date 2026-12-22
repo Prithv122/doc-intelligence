@@ -52,6 +52,12 @@ def test_a_build_creates_an_empty_file_and_never_overwrites_it(tmp_path, documen
     assert path.read_bytes() == before
 
 
+def test_a_stray_lock_file_does_not_count_as_a_version(tmp_path, documents):
+    (tmp_path / "restrictions.json.lock").touch()
+    build(tmp_path, documents)
+    assert json.loads((tmp_path / "restrictions.json").read_bytes()) == {}
+
+
 def test_a_later_build_does_not_hide_a_lost_file(tmp_path, documents):
     build(tmp_path, documents)
     (tmp_path / "restrictions.json").unlink()

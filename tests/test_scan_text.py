@@ -118,3 +118,10 @@ def test_rates_are_micro_averaged_and_ignore_whitespace_shape():
     assert wer([("the cat sat", "the bat sat"), ("on", "on")]) == pytest.approx(1 / 4)
     assert cer([("", "")]) == 0
     assert cer([("", "a")]) == float("inf")
+
+
+def test_a_line_that_starts_with_spaces_keeps_its_offsets():
+    scanned = assemble(DOC.doc_id, "ocr_s0", [line("   " + "word " * 60, 100, start=0, end=300)])
+    chunks, _ = chunk_scanned(scanned, DOC, max_chars=100)
+    assert len(chunks) > 2
+    assert all(scanned.text[c.start : c.end].strip() == c.text for c in chunks)

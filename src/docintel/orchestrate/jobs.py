@@ -13,11 +13,12 @@ from datetime import UTC, datetime
 Runner = Callable[..., object]
 
 
-def build_index(run: Runner = subprocess.run) -> None:
+def build_index(run: Runner = subprocess.run) -> str:
     """Built beside the live version. It goes live only if the evaluation passes."""
     name = f"nightly-{datetime.now(UTC):%Y%m%d-%H%M%S}"
     run(["docintel", "index", "build", "--version", name, "--no-current"], check=True)
+    return name
 
 
-def nightly_eval(run: Runner = subprocess.run) -> None:
-    run(["docintel", "eval", "nightly", "--latest", "--promote"], check=True)
+def nightly_eval(version: str, run: Runner = subprocess.run) -> None:
+    run(["docintel", "eval", "nightly", "--version", version, "--promote"], check=True)

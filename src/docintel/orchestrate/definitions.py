@@ -6,13 +6,14 @@ from . import jobs
 
 
 @dg.asset
-def search_index() -> None:
-    jobs.build_index()
+def search_index() -> str:
+    """The name of the version built, so the check looks at that one and no other."""
+    return jobs.build_index()
 
 
-@dg.asset(deps=[search_index])
-def nightly_evaluation() -> None:
-    jobs.nightly_eval()
+@dg.asset
+def nightly_evaluation(search_index: str) -> None:
+    jobs.nightly_eval(search_index)
 
 
 daily = dg.ScheduleDefinition(

@@ -1,12 +1,15 @@
 from __future__ import annotations
 
+import asyncio
 import json
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from docintel import cli, index_format, study
 from docintel.acl import UserStore
+from docintel.contracts import CONDITIONS
 
 
 @pytest.fixture
@@ -75,7 +78,7 @@ def test_nightly_promotes_the_new_version_only_if_it_passes(small_index, monkeyp
         return 0 if passes else 1
 
     monkeypatch.setattr("docintel.evalx.nightly.run_nightly", checked)
-    code = cli.main(["eval", "nightly", "--latest", "--promote", *where])
+    code = cli.main(["eval", "nightly", "--version", "v2", "--promote", *where])
     assert code == (0 if passes else 1)
     assert index_format.read_current(index_dir) == ("v2" if passes else "v1")
 
@@ -91,3 +94,49 @@ def test_accepting_the_last_nightly_scores(tmp_path):
     nightly.write_text(json.dumps({"status": "error", "candidate": scores}), encoding="utf-8")
     assert cli.main(["eval", "accept", *where]) == 0
     assert json.loads((tmp_path / "baseline.json").read_text(encoding="utf-8")) == scores
+
+
+def test_serve_does_not_trust_a_forwarded_address(monkeypatch):
+    """uvicorn rewrites the caller's address from a header unless told not to, and the login
+    limits count by address. TestClient skips that wrapper, so the real one is loaded."""
+    import uvicorn
+
+    served = {}
+    monkeypatch.setattr(uvicorn, "run", lambda app, **options: served.update(options))
+    assert cli.main(["serve"]) == 0
+    seen = []
+
+    async def app(scope, receive, send):
+        seen.append(scope["client"][0])
+
+    served.pop("factory")
+    config = uvicorn.Config(app, **served)
+    config.load()
+    scope = {
+        "type": "http",
+        "client": ("127.0.0.1", 5),
+        "scheme": "http",
+        "headers": [(b"x-forwarded-for", b"203.0.113.9")],
+    }
+    asyncio.run(config.loaded_app(scope, None, None))
+    assert seen == ["127.0.0.1"]
+
+
+def test_a_refused_study_run_leaves_the_built_indexes_alone(tmp_path, monkeypatch):
+    from docintel.evalx import testguard
+
+    def refuse(*args, **kwargs):
+        raise testguard.TestRunRefused("not now")
+
+    split = SimpleNamespace(scan_docs=("a",))
+    monkeypatch.setattr(study, "load_split", lambda: ([], split))
+    scans = [SimpleNamespace(doc_id="a", condition=c) for c in CONDITIONS]
+    monkeypatch.setattr(study, "load_scans", lambda _path: scans)
+    monkeypatch.setattr(testguard, "check_test_run", refuse)
+    monkeypatch.setattr(cli, "STUDY_DIR", tmp_path)
+    kept = tmp_path / "markdown" / "file"
+    kept.parent.mkdir()
+    kept.write_text("x", encoding="utf-8")
+    with pytest.raises(testguard.TestRunRefused):
+        cli.main(["study", "score"])
+    assert kept.exists()

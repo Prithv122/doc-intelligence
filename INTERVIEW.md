@@ -34,8 +34,9 @@ instead, the worst pages would drop out of the test and OCR would look better th
 
 Two faults that looked like results. A page line starting with `# ` was parsed as a heading and its paragraph
 vanished, so losing the `#` to bad OCR would have helped. And paragraph breaks were judged against the
-detector's box height, which grows on a poor scan, so paragraphs merged although every line had been read. I
-found both before scoring the test questions, by comparing paragraph counts between conditions.
+detector's box height, which grows on a poor scan, so paragraphs merged although every line had been read. An
+independent review caught the first. I caught the second by comparing paragraph counts between conditions.
+Both were fixed before any test question was scored.
 
 ### Q6. What is the weakest part, and what breaks first under load?
 

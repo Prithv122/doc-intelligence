@@ -1,7 +1,8 @@
 # Set DOCINTEL_JWT_SECRET_KEY (32 characters or more) before `docker compose up`.
 # Accounts live in the `accounts` volume. For the demo users:
 #   docker compose exec api docintel users seed --users data/accounts/users.json
-# Ports are published on this machine only; put a TLS proxy in front to expose them.
+# Ports are published on this machine only; put a TLS proxy in front to expose them. Then set
+# FORWARDED_ALLOW_IPS on `app` to the proxy's address, or all browsers share one login limit.
 services:
   api:
     build: .

@@ -234,7 +234,7 @@ def _version_dirs(index_dir: Path) -> list[Path]:
     root = Path(index_dir)
     if not root.is_dir():
         return []
-    return [p for p in root.iterdir() if _VERSION.fullmatch(p.name)]
+    return [p for p in root.iterdir() if p.is_dir() and _VERSION.fullmatch(p.name)]
 
 
 def list_versions(index_dir: Path) -> list[IndexManifest]:

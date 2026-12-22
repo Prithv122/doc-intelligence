@@ -64,7 +64,7 @@ def check_test_run(
         raise TestRunRefused(
             f"the test split was already scored (see {LEDGER}); give a reason to score it again"
         )
-    if earlier and unsaved:
+    if unsaved:
         raise TestRunRefused("commit the earlier scores first; this run would overwrite them")
     return {
         "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
