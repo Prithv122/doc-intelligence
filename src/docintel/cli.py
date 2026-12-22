@@ -480,6 +480,17 @@ def eval_nightly(args) -> int:
     return code
 
 
+def eval_accept(args) -> int:
+    """The last nightly scores become the baseline the next ones are held to."""
+    found = json.loads((args.results / "nightly.json").read_text(encoding="utf-8"))
+    if "candidate" not in found or found["status"] == "leak":
+        print("the last nightly run has no scores that could be accepted", file=sys.stderr)
+        return 2
+    _write_json(args.baseline, found["candidate"])
+    print(f"baseline is now {found['candidate']['index_version']}")
+    return 0
+
+
 def report_readme(args) -> int:
     from docintel.evalx.report import build_tables, render_readme
 
@@ -581,6 +592,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--baseline", type=Path, default=BASELINE)
     p.add_argument("--latest", action="store_true", help="check the newest, not the live one")
     p.add_argument("--promote", action="store_true", help="make it the live version if it passes")
+
+    p = command(evaluate, "accept", eval_accept, "make the last nightly scores the baseline")
+    p.add_argument("--baseline", type=Path, default=BASELINE)
 
     p = command(groups, "report", report_readme, "write the README tables from results/")
     p.add_argument("--check", action="store_true", help="exit 1 if they are out of date")

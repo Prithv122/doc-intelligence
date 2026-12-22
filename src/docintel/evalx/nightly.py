@@ -19,6 +19,7 @@ from docintel.evalx.retrieval import ChunkSpan, by_arm, clusters_for, score_cond
 EXIT_PASS, EXIT_FAIL, EXIT_ERROR = 0, 1, 2
 AUDIT_ARMS = ("bm25", "dense", "hybrid", "hybrid_score_weighted")
 AUDIT_KS = (5, 10)
+FIRST_ARM, FIRST_K = "hybrid_score_weighted", 5
 
 
 def run_nightly(
@@ -58,7 +59,10 @@ def run_nightly(
         if not found.checked:
             raise ValueError("the access audit ran no queries")
 
-        baseline = GateRecords.load(baseline_path)
+        first = not Path(baseline_path).exists()
+        baseline = GateRecords("", FIRST_ARM, FIRST_K, {})
+        if not first:
+            baseline = GateRecords.load(baseline_path)
         if baseline.k not in (5, 10):
             raise ValueError(f"baseline k must be 5 or 10, got {baseline.k}")
         rows = score_condition(service, principal, questions, spans, [baseline.arm])
@@ -69,6 +73,8 @@ def run_nightly(
             recall=by_arm(rows, f"recall@{baseline.k}").get(baseline.arm, {}),
         )
         report["candidate"] = asdict(candidate)
+        if first:
+            raise ValueError(f"no baseline at {baseline_path}: accept these scores to make one")
         gate = regression_gate(baseline, candidate, clusters=clusters_for(questions))
         report["gate"] = asdict(gate)
         code, status = (EXIT_PASS, "pass") if gate.passed else (EXIT_FAIL, "regression")

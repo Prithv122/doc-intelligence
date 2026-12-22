@@ -1,0 +1,15 @@
+{
+ "checked": 8832,
+ "candidate_leaks": 0,
+ "result_leaks": 0,
+ "control_caught": true,
+ "pairs": 480,
+ "recall_at_10_filter_before": 0.7916666666666666,
+ "recall_at_10_filter_after": 0.7729166666666667,
+ "short_lists_filter_after": 256,
+ "users": 6,
+ "questions": 184,
+ "chunks": 22789,
+ "live_restrictions": 0,
+ "index_source_sha": "f13ec45566a9b693a31253cb6d5dc7c874bf373e9ef55fa48456bf4146d4d9d7"
+}

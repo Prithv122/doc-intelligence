@@ -80,6 +80,7 @@ def test_a_leak_fails_even_when_recall_cannot_be_judged(tmp_path):
 def test_missing_baseline_is_could_not_evaluate(tmp_path):
     code, out = run(FakeService(), tmp_path, baseline=tmp_path / "absent.json")
     assert code == 2 and out["status"] == "error"
+    assert len(out["candidate"]["recall"]) == 20  # kept, so it can be accepted
 
 
 def test_an_audit_that_checked_nothing_is_not_a_pass(tmp_path):

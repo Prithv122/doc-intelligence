@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -77,3 +78,16 @@ def test_nightly_promotes_the_new_version_only_if_it_passes(small_index, monkeyp
     code = cli.main(["eval", "nightly", "--latest", "--promote", *where])
     assert code == (0 if passes else 1)
     assert index_format.read_current(index_dir) == ("v2" if passes else "v1")
+
+
+def test_accepting_the_last_nightly_scores(tmp_path):
+    where = ["--results", str(tmp_path), "--baseline", str(tmp_path / "baseline.json")]
+    nightly = tmp_path / "nightly.json"
+    scores = {"index_version": "v2", "arm": "bm25", "k": 5, "recall": {"q1": 1.0}}
+    for unusable in ({"status": "error"}, {"status": "leak", "candidate": scores}):
+        nightly.write_text(json.dumps(unusable), encoding="utf-8")
+        assert cli.main(["eval", "accept", *where]) == 2
+    assert not (tmp_path / "baseline.json").exists()
+    nightly.write_text(json.dumps({"status": "error", "candidate": scores}), encoding="utf-8")
+    assert cli.main(["eval", "accept", *where]) == 0
+    assert json.loads((tmp_path / "baseline.json").read_text(encoding="utf-8")) == scores
