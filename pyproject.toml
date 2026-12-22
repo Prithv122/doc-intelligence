@@ -25,13 +25,22 @@ docintel = "docintel.cli:main"
 
 [project.optional-dependencies]
 # Local sentence embeddings for the real index.
-embed = ["sentence-transformers>=3.0"]
+embed = ["sentence-transformers>=3.0", "torch>=2.4"]
 # Page reading for the scan study.
 ocr = ["paddleocr>=3.7", "onnxruntime>=1.20"]
 # The web app.
 ui = ["streamlit>=1.50", "httpx>=0.28"]
 # The nightly job.
 orchestrate = ["dagster>=1.9", "dagster-webserver>=1.9"]
+
+# The default Linux build of torch brings several GB of CUDA libraries that nothing here uses.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]

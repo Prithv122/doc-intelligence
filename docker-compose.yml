@@ -21,6 +21,8 @@ services:
       # The one place registration writes. A volume takes its owner, uid 10001, from the image.
       - accounts:/app/data/accounts
       - audit:/app/logs
+      # The embedding model, downloaded on the first question.
+      - models:/app/models
     ports:
       - "127.0.0.1:8000:8000"
 
@@ -43,3 +45,4 @@ services:
 volumes:
   accounts:
   audit:
+  models:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 
 import pytest
 
@@ -156,3 +157,15 @@ def test_not_ready_when_the_live_version_cannot_be_read(tmp_path):
             return []
 
     assert make_env(tmp_path, service=Old()).client.get("/readyz").status_code == 503
+
+
+def test_not_ready_when_the_live_index_needs_a_model_this_install_lacks(tmp_path, monkeypatch):
+    class Real(FakeService):
+        def versions(self):
+            return [replace(m, embed_model="BAAI/bge") for m in super().versions()]
+
+    client = make_env(tmp_path, service=Real()).client
+    monkeypatch.setattr("docintel.api.app.find_spec", lambda name: None)
+    assert client.get("/readyz").status_code == 503
+    monkeypatch.setattr("docintel.api.app.find_spec", lambda name: object())
+    assert client.get("/readyz").status_code == 200

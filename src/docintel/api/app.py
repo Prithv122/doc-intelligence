@@ -7,6 +7,7 @@ import secrets
 import threading
 from collections.abc import Collection
 from functools import lru_cache
+from importlib.util import find_spec
 from typing import Annotated, Protocol
 
 from fastapi import Depends, FastAPI, HTTPException, Request
@@ -288,9 +289,13 @@ def create_app(
         try:
             service.restrictions_fingerprint()
             current = service.current_version()
-            if all(m.version != current for m in service.versions()):
+            live = next((m for m in service.versions() if m.version == current), None)
+            if live is None:
                 raise index_format.UnknownVersionError(current)
-        except Exception:  # any reason the index cannot be read means not ready
+            if not _can_embed(live.embed_model):
+                raise RuntimeError(f"{live.embed_model} needs the `embed` extra")
+        except Exception as exc:  # any reason a question would fail means not ready
+            log.warning("not ready: %r", exc)
             return JSONResponse({"status": "not ready"}, 503)
         return {"status": "ready"}
 
@@ -314,6 +319,10 @@ def _without_examples(value):
     if isinstance(value, list):
         return [_without_examples(v) for v in value]
     return value
+
+
+def _can_embed(model: str) -> bool:
+    return model.startswith("hash-") or find_spec("sentence_transformers") is not None
 
 
 @lru_cache(maxsize=4)

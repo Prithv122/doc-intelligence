@@ -96,7 +96,7 @@ class FakeService:
 
     def versions(self):
         return [
-            IndexManifest(v, "m", "1", 4, "heading", 2, "sha", "2026-01-01T00:00:00Z")
+            IndexManifest(v, "hash-4", "1", 4, "heading", 2, "sha", "2026-01-01T00:00:00Z")
             for v in ("v1", "v2")
         ]
 
