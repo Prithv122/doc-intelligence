@@ -25,7 +25,7 @@ A multi-user question-answering system over scanned and digital documents. Three
 
 - `_vendor/` is copied from my shipped repos. Fix bugs there first (see its README).
 - Tests need no network, no model download and no key. Heavy packages are optional extras.
-- Every number in the README comes from a file in `results/`.
+- Every number in the README comes from a file in `results/`, or is marked there as a one-off.
 - OCR and local-model runs are slow: run them in the background, resumable, one at a time.
 - Latency measured on a busy machine is not reported.
 

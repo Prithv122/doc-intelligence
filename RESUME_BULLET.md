@@ -9,11 +9,11 @@ rules are synthetic and the scans are simulated damage; say so if asked.
 
 - **AI engineer angle.** Built a multi-user retrieval platform over 2,155 technical documents (FastAPI,
   Streamlit, own BM25 + bge-small hybrid search) that applies access rules before ranking. An automated audit
-  found 0 forbidden passages across 8,832 user, question and search-mode combinations and caught a
+  found 0 forbidden passages in 8,832 checks (synthetic users and rules; every user, question, search mode and depth) and caught a
   deliberately broken filter; filtering early also raised recall@10 from 0.773 to 0.792.
 - **Data science angle.** Pre-registered and ran, once, a study of what scanning costs search: 134 questions,
-  six versions of each page, bootstrap by document. Medium scan damage cut recall@5 from 0.739 to 0.463
-  (−0.276, 95 % CI −0.368 to −0.189), while clean scans cost about 0.045. Two of three retrieval hypotheses
+  six versions of each page, bootstrap by document. Medium simulated damage cut recall@5 from 0.739
+  to 0.463 (−0.276, 95 % CI −0.368 to −0.189); clean scans cost 0.045 (0.000 to 0.098). Two of three retrieval hypotheses
   were not supported and are reported as such.
 - **Data engineer angle.** Built versioned indexes with pinned reads and a scheduled Dagster job that builds
   each new version beside the live one and promotes it only if a leak audit and a recall regression gate pass.

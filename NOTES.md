@@ -77,7 +77,7 @@ compiled Python files, and its user cannot write any, so every start compiled th
 `UV_COMPILE_BYTECODE=1` moves that work to the build. In the same container the import takes 100 seconds with
 those files ignored and about 44 with them. The desktop was busy, so read these as a before and after only.
 
-**Published to a private GitHub repository.**
+**First hosted CI run.**
 Hosted CI passed on the first push (`f098c46`): lint, tests, the access audit with its planted hole, and the README
 table check. CI does not build the image or run the nightly job.
 
@@ -100,6 +100,18 @@ within 0.0000002.
 A test caught one fault on the way: a build scaled every vector to unit length, reused ones included, and scaling
 again changed the last bit of 537 of them. Repeated nightly, that is a slow drift. Reused vectors are now stored as
 given. The run started the job by hand. The 02:00 schedule itself has not been left to fire.
+
+**What the review before release changed.**
+- The 02:00 schedule would never have fired: Dagster leaves a schedule off unless told otherwise. It is now on, in UTC.
+- Keyword search took longer the more hidden chunks held a word, since it looked words up before cutting hidden
+  rows. An asker could have timed that. It now cuts first, with identical scores.
+- The nightly audit ignored live withdrawals, so a broken withdrawal filter would have passed. A withdrawal could
+  also fail the recall check for good, by hiding evidence on purpose. Both are handled now.
+- Asking old versions in turn could push the live one out of memory for everyone. It is never evicted now.
+- Replies no longer carry chunk ids (a gap in the numbers showed where hidden passages sit), the nightly report is no
+  longer served (its error text could name a withdrawn document), and an unreadable rule file stops registration.
+- The Apache licence text was missing for the dbt and Dagster pages.
+- Several README claims were stronger than the evidence, among them the cost of clean scans without its interval.
 
 ## Rejected approaches
 

@@ -25,8 +25,8 @@ This system enforces the first and measures the second.
 | | |
 |---|---|
 | Documents | 2,155 pages of DuckDB, dbt and Dagster documentation, from [production-rag](https://github.com/Prithv122/production-rag) |
-| Licence | MIT (DuckDB) and Apache-2.0 (dbt, Dagster) |
-| Questions | 184 with labelled evidence; 134 are in the scan study, 44 of those checked by a person |
+| Licence | MIT (DuckDB) and Apache-2.0 (dbt, Dagster), texts in [`data/licenses/`](data/licenses) |
+| Questions | 184, of which 178 have labelled evidence; 134 are in the scan study, 44 of those checked by a person |
 | Extraction labels | 45 hand-labelled sections from [structured-extract](https://github.com/Prithv122/structured-extract) |
 | Refresh | One-off, pinned by commit |
 
@@ -53,8 +53,8 @@ flowchart LR
     end
 ```
 
-The two halves share a file format and no code: `query_pipeline` may not import `index_pipeline`, and a
-test enforces it.
+The two halves never import each other, and a test enforces it. They share the index format and the search
+primitives in `_vendor/rag`.
 
 ## 4. Key decisions and tradeoffs
 
@@ -64,9 +64,9 @@ test enforces it.
 | Word rarity in BM25 | Counted over the chunks this user may read, per query | Counted once over everything | Shared counts leak: the order of two permitted passages showed how many hidden chunks held a word |
 | Withdrawing a document | One live file that narrows every version | Rules stored with each version | A caller who pinned an old version would have kept reading it |
 | A missing or broken restrictions file | Refuse every query | Treat it as "no restrictions" | A lost file must not hand documents back |
-| New index versions | Built beside the live one, promoted on a pass | Replaced in place | A bad build never serves a question |
+| Nightly index versions | Built beside the live one, promoted on a pass | Replaced in place | A build that fails the check never serves a question |
 | Scoring scanned pages | Match lines to the source by position on the page | Match recognised text to the answer | Bad OCR would remove a question from the test instead of failing it |
-| OCR runtime | ONNX Runtime | Paddle's own CPU kernels | About 10 CPU-seconds a page against 63 or more, for 11.6 % against 11.3 % character error on the same page |
+| OCR runtime | ONNX Runtime | Paddle's own CPU kernels | About 10 CPU-seconds a page against 63 or more, for 11.6 % against 11.3 % character error. One page on one busy machine, so a rough guide |
 
 ## 5. Results
 
@@ -88,22 +88,34 @@ Every table here is written by `docintel report` from files in `results/`, and C
 
 Every question was asked as every user, in four search modes and at two depths. The control is a filter with
 one planted hole, which the audit has to catch. A separate test builds two indexes that differ only in hidden
-text and requires identical results, order and scores. Recall is over the evidence each user may read.
+text and requires identical results, order and scores. Keyword scoring drops hidden passages before it looks a
+word up, so its running time does not depend on how many of them hold it. I have not measured the timing of whole
+requests. Recall is over the evidence each user may read.
 
 ### The nightly check
 
 I planted a fault to test it: a copy of the real index with its embeddings shuffled. The first version of the
 check let it through, because keyword search carries the combined score (recall@5 0.708 to 0.697). Each search
 mode now has its own gate. The faulty copy is refused, with embedding search down from 0.556 to 0, and a clean
-rebuild passes with no change.
+rebuild passes with no change. That was a one-off test, written up in [`NOTES.md`](NOTES.md) and not kept as a
+results file.
 
-The job runs in Dagster, daily at 02:00: `uv sync --all-groups --extra embed --extra orchestrate`, then `uv run
-dagster dev -m docintel.orchestrate.definitions`. It embeds only text the live version does not already hold.
+The job runs in Dagster at 02:00 UTC while this is open. I have run it end to end by hand; I have not left it
+to start on its own.
+
+```bash
+uv sync --all-groups --extra ui --extra embed --extra orchestrate
+uv run dagster dev -m docintel.orchestrate.definitions
+```
+
+It embeds only text the live version does not already hold. Build the real index first: starting from a `hash`
+index, the first run embeds everything. If you withdraw a document, questions about it are left out of the check.
 
 ### What scanning costs
 
-The protocol, the four hypotheses and the damage levels were [fixed in a commit](EVAL_PLAN.md) before any
-test score existed.
+The protocol, the four hypotheses and the damage levels were [fixed in a commit](EVAL_PLAN.md) before anything
+was scored here. The clean-text score was not a surprise: `production-rag` had already chosen this hybrid search
+and published its recall on all 184 questions, which include these 134. The scan results were new.
 
 <!-- generated:hypotheses:start -->
 | Id | Estimate | 95 % interval | Supported | Rule |
@@ -139,8 +151,9 @@ test score existed.
 
 What this shows, for the hybrid search the app uses:
 
-- **Clean and lightly damaged scans cost about 5 points.** Recall@5 went from 0.739 on the original files to
-  0.694 on clean scans and 0.687 on light damage.
+- **Clean and lightly damaged scans cost about 5 points, with wide intervals.** Recall@5 went from 0.739 on the
+  original files to 0.694 on clean scans (drop 0.045, 95 % interval 0.000 to 0.098) and 0.687 on light damage
+  (0.052, 0.006 to 0.107). The clean-scan drop could be nothing.
 - **It falls sharply after that.** At medium damage, with a median of 8 % of characters wrong, it was 0.463; at
   heavy damage, 0.239. At medium damage 39 of the 134 questions got worse and 2 got better.
 - **Most of the loss is misread characters.** The same pages with perfect characters scored 0.709, so losing
@@ -186,13 +199,16 @@ uv run pytest
 uv run docintel acl audit --fixture
 ```
 
+The real index and the OCR step need PyTorch and ONNX Runtime, which have no builds for Intel Macs at the locked
+versions. The quick version runs without them.
+
 **The app, quick version.** `hash` replaces the embedding model with a stand-in, so it starts in minutes and
 finds worse passages.
 
 ```bash
 cp .env.example .env     # set DOCINTEL_JWT_SECRET_KEY to 32 or more random characters
 uv run docintel index build --embedder hash
-uv run docintel users seed     # asks for one password shared by ada, bruno, carla, dmitri, eve and frank
+uv run docintel users seed     # asks for one password (12 characters or more) for ada, bruno, carla, dmitri, eve, frank
 uv run docintel serve
 ```
 
@@ -200,17 +216,27 @@ In a second terminal: `uv run streamlit run app/streamlit_app.py`. Sign in as `a
 then as `eve`, who reads public pages only, and ask the same question.
 
 **The real index.** `uv sync --all-groups --extra ui --extra embed`, then `uv run docintel index build
---version v2`. This embeds 22,789 chunks and is slow without a GPU.
+--version v2`. This downloads the embedding model, embeds 22,789 chunks and takes hours without a GPU. It goes live
+at once; add `--no-current` to check it first with `docintel eval nightly --version v2 --promote`.
 
 **With Docker.** Build an index as above, set the key in `.env`, then `docker compose up`. The first lines of
 `docker-compose.yml` show how to add the demo users. The web app starts once the API has
 loaded the index and its embedding model. The first start also downloads that model, unless the index was built
 with `--embedder hash`.
 
-**The study.** `uv sync --all-groups --extra embed --extra ocr`, then `docintel scan run --split test` and
-`docintel study score`. The recovered text is committed in `data/scan/`, so the OCR step can be skipped. The
-test questions may be scored once: a second run needs `--reason`, and `results/test_runs.jsonl` keeps the
-record.
+**The study.** The recovered text and the model's replies are committed, so neither OCR nor Ollama is needed:
+
+```bash
+uv sync --all-groups --extra ui --extra embed
+uv run docintel study score --reuse index/v2 --reason "reproduction"
+uv run docintel extract run --replay
+uv run docintel extract score
+uv run docintel report --check
+```
+
+`--reuse` takes the vectors of unchanged pages from the real index. The test questions were meant to be scored
+once, so a repeat needs `--reason`, and `results/test_runs.jsonl` records it. To redo the OCR as well, add `--extra
+ocr` and start with `docintel scan run --split test`.
 
 ## 7. What I'd change at 100× scale
 
