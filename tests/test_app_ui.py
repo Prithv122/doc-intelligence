@@ -68,7 +68,6 @@ def test_empty_state_does_not_mention_withholding():
 def test_passage_text_is_shown_as_plain_text():
     passage = {
         "n": 1,
-        "chunk_id": "a#0",
         "doc_id": "a",
         "title": "<b>T</b>",
         "url": "javascript:alert(1)",

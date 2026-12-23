@@ -34,4 +34,6 @@ def test_dagster_definitions():
     pytest.importorskip("dagster")
     from docintel.orchestrate.definitions import defs
 
-    assert defs.get_schedule_def("daily_refresh").cron_schedule == "0 2 * * *"
+    daily = defs.get_schedule_def("daily_refresh")
+    assert (daily.cron_schedule, daily.execution_timezone) == ("0 2 * * *", "UTC")
+    assert daily.default_status.value == "RUNNING"  # Dagster's default is to never fire

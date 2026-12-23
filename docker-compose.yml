@@ -10,11 +10,16 @@ services:
     environment:
       DOCINTEL_JWT_SECRET_KEY: ${DOCINTEL_JWT_SECRET_KEY:?set DOCINTEL_JWT_SECRET_KEY}
       DOCINTEL_ANSWER_PROVIDER: ${DOCINTEL_ANSWER_PROVIDER:-none}
+      DOCINTEL_ANSWER_MODEL: ${DOCINTEL_ANSWER_MODEL:-qwen2.5:7b-instruct-q4_K_M}
+      DOCINTEL_QUERY_IN_FLIGHT_PER_USER: ${DOCINTEL_QUERY_IN_FLIGHT_PER_USER:-2}
+      DOCINTEL_ANSWER_CONCURRENCY: ${DOCINTEL_ANSWER_CONCURRENCY:-2}
       OLLAMA_HOST: ${OLLAMA_HOST:-http://host.docker.internal:11434}
       DOCINTEL_METRICS_TOKEN: ${DOCINTEL_METRICS_TOKEN:-}
       DOCINTEL_METRICS_ANONYMOUS: ${DOCINTEL_METRICS_ANONYMOUS:-false}
       DOCINTEL_PROXY_SECRET: ${DOCINTEL_PROXY_SECRET:-}
       DOCINTEL_USERS_PATH: /app/data/accounts/users.json
+    extra_hosts:
+      - "host.docker.internal:host-gateway"  # Docker on Linux does not define it
     volumes:
       - ./index:/app/index:ro
       - ./results:/app/results:ro

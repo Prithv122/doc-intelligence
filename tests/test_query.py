@@ -118,6 +118,21 @@ def test_loaded_versions_are_reused_and_bounded(tmp_path, documents):
     assert built == ["v1", "v2", "v3", "v2"]
 
 
+def test_asking_old_versions_does_not_evict_the_live_one(tmp_path, documents):
+    from docintel.fixtures import HashEmbedder
+    from docintel.index_pipeline import build_index
+
+    for v in ("v1", "v2", "v3"):
+        build_index(documents, lambda cs: {}, HashEmbedder(), v, tmp_path, embed_version="1")
+    built = []
+    svc = IndexQueryService(
+        tmp_path, lambda m: built.append(m.version) or HashEmbedder(), cache_size=2
+    )
+    for v in (None, "v1", "v2", "v1", None):  # v3 is live
+        svc.query(Q, Principal("u"), pin=v)
+    assert built == ["v3", "v1", "v2", "v1"]
+
+
 def test_post_filtering_can_return_fewer_than_k(index_dir, principals, acls):
     from docintel import index_format
     from docintel.fixtures import HashEmbedder

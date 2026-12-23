@@ -33,7 +33,7 @@ def ask(env, headers, question="exports zebra"):
 
 
 def ids(reply):
-    return [p["chunk_id"] for p in reply.json()["passages"]]
+    return [p["doc_id"] for p in reply.json()["passages"]]
 
 
 # -- a cut-off during a request --------------------------------------------
@@ -67,7 +67,7 @@ def test_a_group_removed_during_a_request_reruns_it(tmp_path):
         tmp_path, lambda env, n: env.users.records["frank"].groups.discard("finance")
     )
     reply = ask(env, env.user("frank", "finance"))
-    assert reply.status_code == 200 and ids(reply) == ["open#0"]
+    assert reply.status_code == 200 and ids(reply) == ["open"]
     assert calls == [["open#0", "finance#0"], ["open#0"]]
     assert [line["chunk_ids"] for line in env.audit()] == [["open#0"]]
 

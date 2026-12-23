@@ -31,7 +31,7 @@ from .guard import Guard
 from .throttle import InFlight, Throttle
 
 NO_MATCH_NOTICE = "Nothing in the documents you can read matched this question."
-RESULT_NAMES = ("scan", "hypotheses", "extraction", "acl_audit", "nightly")
+RESULT_NAMES = ("scan", "hypotheses", "extraction", "acl_audit")
 # What the web app shows. The rest of the audit file counts things across the whole corpus.
 AUDIT_FIELDS = ("checked", "candidate_leaks", "result_leaks", "control_caught")
 ADDRESS_HEADER = "X-Client-Address"
@@ -266,7 +266,6 @@ def create_app(
             passages=[
                 schemas.Passage(
                     n=n,
-                    chunk_id=h.chunk_id,
                     doc_id=h.doc_id,
                     title=h.title,
                     url=h.url,

@@ -8,10 +8,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 from docintel._vendor.rag.groundtruth import Question
+from docintel.acl.restrictions import Restriction
 from docintel.contracts import ChunkACL, Principal, QueryService
 from docintel.evalx.gate import GateRecords, regression_gate
 from docintel.evalx.retrieval import ChunkSpan, by_arm, clusters_for, score_condition
@@ -35,8 +36,13 @@ def run_nightly(
     *,
     principals: Sequence[Principal],
     acls: Mapping[str, ChunkACL],
+    restrictions: Mapping[str, Restriction] | None = None,
 ) -> int:
     """Audit every user in `principals`, then score as `principal` against the baseline.
+
+    `restrictions` are the live withdrawals. The audit counts a withdrawn chunk as forbidden,
+    and a question whose evidence was withdrawn is left out of the gates on both sides: it is
+    meant to stop finding it. Its score is still recorded, so the file can become a baseline.
 
     `principal` should be allowed to read all the evidence, or recall measures permissions.
     Everything found is written to `out_path`, including the candidate records, which can be
@@ -44,6 +50,7 @@ def run_nightly(
     """
     report: dict = {}
     leaked = False
+    restrictions = restrictions or {}
     try:
         # Imported here so the rest of the evaluation code works without the ACL package.
         from docintel.acl.audit import audit
@@ -56,6 +63,7 @@ def run_nightly(
             AUDIT_ARMS,
             AUDIT_KS,
             pin=service.current_version(),
+            restrictions=restrictions,
         )
         report["audit"] = {**asdict(found), "passed": found.passed}
         leaked = bool(found.candidate_leaks or found.result_leaks)
@@ -73,7 +81,18 @@ def run_nightly(
         if baseline.keys() != set(GATED_ARMS):
             raise ValueError(f"the baseline covers {sorted(baseline)}, not {sorted(GATED_ARMS)}")
         clusters = clusters_for(questions)
-        gates = {c.arm: regression_gate(baseline[c.arm], c, clusters=clusters) for c in candidates}
+        withdrawn = {q.qid for q in questions if {e.doc_id for e in q.evidence} & set(restrictions)}
+        report["withdrawn_questions"] = sorted(withdrawn)
+
+        def judged(records: GateRecords) -> GateRecords:
+            kept = {q: r for q, r in records.recall.items() if q not in withdrawn}
+            return replace(records, recall=kept)
+
+        clusters = {q: c for q, c in clusters.items() if q not in withdrawn}
+        gates = {
+            c.arm: regression_gate(judged(baseline[c.arm]), judged(c), clusters=clusters)
+            for c in candidates
+        }
         report["gates"] = {arm: asdict(gate) for arm, gate in gates.items()}
         passed = all(gate.passed for gate in gates.values())
         code, status = (EXIT_PASS, "pass") if passed else (EXIT_FAIL, "regression")

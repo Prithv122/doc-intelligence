@@ -3,6 +3,7 @@
 import json
 import math
 
+import numpy as np
 import pytest
 
 from docintel import index_format
@@ -11,6 +12,7 @@ from docintel.contracts import ChunkACL, Document, Principal
 from docintel.fixtures import HashEmbedder
 from docintel.index_pipeline import build_index
 from docintel.query_pipeline import IndexQueryService
+from docintel.query_pipeline.lexical import lexical_scores
 
 ARMS = ("bm25", "dense", "hybrid", "hybrid_score_weighted")
 AVGDL = 80.0
@@ -52,6 +54,30 @@ def test_forbidden_text_does_not_move_a_single_score(tmp_path, arm):
     few = service(tmp_path / "few", ["filler words"])
     many = service(tmp_path / "many", ["merger secretword " * 40] * 15)
     assert seen(few, READER, arm) == seen(many, READER, arm)
+
+
+def test_hidden_rows_are_dropped_before_words_are_looked_up(tmp_path, monkeypatch):
+    """Looking words up first took longer the more hidden chunks held them, and an unknown
+    word was the fastest of all, so the clock told a reader what the results did not."""
+    index = index_format.load_index(service(tmp_path, ["secretword"] * 9).index_dir, "v1")
+    seen = []
+
+    class Rows:
+        def __init__(self, matrix):
+            self.matrix = matrix
+
+        def tocsr(self):
+            return self
+
+        def __getitem__(self, key):
+            seen.append(key)
+            return self.matrix.tocsr()[key]
+
+    eligible = np.arange(3)
+    index.bm25.weights = Rows(index.bm25.weights)
+    for question in ("secretword " * 50, "neverseen", "merger"):
+        lexical_scores(index.bm25, question, eligible)
+    assert len(seen) == 3 and all(key is eligible for key in seen)
 
 
 def test_a_reader_of_everything_gets_bm25_with_the_fixed_length(tmp_path):

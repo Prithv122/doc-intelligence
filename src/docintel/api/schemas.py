@@ -55,7 +55,6 @@ class Passage(BaseModel):
     """No score: lexical scores carry a trace of corpus statistics, forbidden text included."""
 
     n: int
-    chunk_id: str
     doc_id: str
     title: str
     url: str

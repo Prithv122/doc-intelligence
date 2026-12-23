@@ -144,7 +144,8 @@ class IndexQueryService:
 
     def named_users(self) -> frozenset[str]:
         """Every user any version's rules or the restrictions name, casefolded. A new
-        account must not take one of these names and with it the access."""
+        account must not take one of these names and with it the access, so a rule file that
+        cannot be read stops registration instead of being passed over."""
         names = {u for r in self._restrictions.snapshot().rules.values() for u in r.allow_users}
         for path in index_format.rule_files(self.index_dir):
             try:
@@ -158,7 +159,7 @@ class IndexQueryService:
                     )
                 names |= self._rule_names[key]
             except (OSError, ValueError, KeyError, TypeError) as exc:
-                log.warning("cannot read %s: %s", path, type(exc).__name__)
+                raise RestrictionsError(f"cannot read the names in {path}") from exc
         return frozenset(name.casefold() for name in names)
 
     def _dense_scores(self, version: _Version, question: str, eligible: np.ndarray) -> np.ndarray:
@@ -202,12 +203,23 @@ class IndexQueryService:
                 version = self._load(name)
                 with self._lock:
                     self._loaded[name] = version
-                    while len(self._loaded) > self._cache_size:
-                        self._loaded.popitem(last=False)
+                    self._evict(keep=name)
                 return version
             finally:
                 with self._lock:
                     self._loading.pop(name, None)
+
+    def _evict(self, keep: str) -> None:
+        """Oldest use first, but not the live version: anyone could push it out by asking
+        old ones in turn, and everyone else would wait for it to load again."""
+        try:
+            live = self.current_version()
+        except index_format.IndexFormatError:
+            live = None
+        for name in [n for n in self._loaded if n not in (keep, live)]:
+            if len(self._loaded) <= self._cache_size:
+                break
+            del self._loaded[name]
 
     def _load(self, name: str) -> _Version:
         index = index_format.load_index(self.index_dir, name)
@@ -221,6 +233,7 @@ class IndexQueryService:
         ids = index.bm25.chunk_ids
         doc_ids = [c.doc_id for c in index.chunks]
         self._warn_unmatched(name, doc_ids)
+        index.bm25.weights = index.bm25.weights.tocsr()  # by row: see lexical_scores
         return _Version(
             index,
             embedder,

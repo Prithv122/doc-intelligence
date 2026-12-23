@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from docintel._vendor.rag.groundtruth import Evidence, Question
+from docintel.acl.restrictions import Restriction
 from docintel.contracts import ChunkACL, Hit, Principal, QueryResult
 from docintel.evalx.gate import GateRecords
 from docintel.evalx.nightly import GATED_ARMS, run_nightly
@@ -48,14 +49,24 @@ class FakeService:
         return QueryResult(principal.user_id, question, arm, k, "v2", hits, frozenset(ids))
 
 
-def run(service, tmp_path, baseline=None, principals=(READER, OUTSIDER), arms=GATED_ARMS):
+def run(
+    service, tmp_path, baseline=None, principals=(READER, OUTSIDER), arms=GATED_ARMS, withdrawn=()
+):
     out = tmp_path / "nightly.json"
     if baseline is None:
         baseline = tmp_path / "baseline.json"
         one = GateRecords.load(FIXTURES / "baseline.json")
         GateRecords.save_all([replace(one, arm=arm) for arm in arms], baseline)
     code = run_nightly(
-        service, READER, QUESTIONS, SPANS, baseline, out, principals=principals, acls=ACLS
+        service,
+        READER,
+        QUESTIONS,
+        SPANS,
+        baseline,
+        out,
+        principals=principals,
+        acls=ACLS,
+        restrictions={doc: Restriction() for doc in withdrawn},
     )
     return code, json.loads(out.read_text(encoding="utf-8"))
 
@@ -122,3 +133,21 @@ def test_a_broken_service_is_could_not_evaluate(tmp_path, failing):
     setattr(service, failing, boom)
     code, out = run(service, tmp_path)
     assert code == 2 and "index unreadable" in out["error"]
+
+
+def test_a_withdrawn_document_that_is_still_served_is_a_leak(tmp_path):
+    code, out = run(FakeService(), tmp_path, withdrawn=["q01"])
+    assert code == 1 and out["status"] == "leak"
+
+
+def test_withdrawn_documents_are_not_a_recall_regression(tmp_path):
+    gone = QIDS[:7]
+    code, out = run(FakeService(lost=gone), tmp_path, withdrawn=gone)
+    assert code == 0 and out["withdrawn_questions"] == gone
+    assert all(g["n"] == 13 for g in out["gates"].values())
+    assert all(len(c["recall"]) == 20 for c in out["candidates"])  # still fits a baseline
+
+
+def test_nothing_left_to_score_is_not_a_pass(tmp_path):
+    code, _ = run(FakeService(lost=QIDS), tmp_path, withdrawn=QIDS)
+    assert code == 2

@@ -20,6 +20,9 @@ daily = dg.ScheduleDefinition(
     name="daily_refresh",
     target=[search_index, nightly_evaluation],
     cron_schedule="0 2 * * *",
+    execution_timezone="UTC",
+    # Dagster leaves a schedule off until someone switches it on in its web page.
+    default_status=dg.DefaultScheduleStatus.RUNNING,
 )
 
 defs = dg.Definitions(assets=[search_index, nightly_evaluation], schedules=[daily])

@@ -24,8 +24,8 @@ def ask(env, headers, question="exports zebra", **extra):
 def test_two_users_same_question_different_passages(env):
     public = ask(env, env.user("alice")).json()
     finance = ask(env, env.user("frank", "finance")).json()
-    assert [p["chunk_id"] for p in public["passages"]] == ["open#0"]
-    assert [p["chunk_id"] for p in finance["passages"]] == ["open#0", "finance#0"]
+    assert [p["doc_id"] for p in public["passages"]] == ["open"]
+    assert [p["doc_id"] for p in finance["passages"]] == ["open", "finance"]
     assert [p["n"] for p in finance["passages"]] == [1, 2]
 
 
@@ -43,8 +43,7 @@ def test_reply_holds_nothing_about_candidates_or_withheld_text(env):
     assert set(body) == {"arm", "k", "version", "passages", "answer", "notice"}
     assert set(body["passages"][0]) == {
         "n",
-        "chunk_id",
-        "doc_id",
+        "doc_id",  # no chunk id: a gap in the numbers would show where hidden passages sit
         "title",
         "url",
         "heading_path",
@@ -125,12 +124,14 @@ def test_results_allowlist(env):
     (env.settings.results_dir / "acl_audit.json").write_text(
         '{"checked": 3, "examples": [{"chunk_id": "finance#0"}]}', encoding="utf-8"
     )
-    (env.settings.results_dir / "private.json").write_text('{"k": 1}', encoding="utf-8")
+    for hidden in ("private", "nightly"):
+        (env.settings.results_dir / f"{hidden}.json").write_text('{"k": 1}', encoding="utf-8")
     ok = env.client.get("/results/acl_audit", headers=headers)
     assert ok.json() == {"checked": 3}
     assert env.client.get("/results/scan", headers=headers).status_code == 404
     for name in (
         "private",
+        "nightly",  # its error text can name files and withdrawn documents
         "acl_audit.json",
         "..%2Fprivate",
         "..%5Cprivate",

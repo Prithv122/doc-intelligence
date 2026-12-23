@@ -192,6 +192,14 @@ def test_names_in_any_rule_are_known_to_the_service(tmp_path, documents):
     assert service(tmp_path).named_users() >= {"zoe", "yan", "xia"}
 
 
+def test_an_unreadable_rule_file_stops_registration(tmp_path, documents):
+    """Passing it over would let someone register a name it grants access to."""
+    build(tmp_path, documents)
+    (tmp_path / "v1" / "acl.jsonl").write_bytes(b"{broken")
+    with pytest.raises(RestrictionsError):
+        service(tmp_path).named_users()
+
+
 def test_loading_warns_about_restrictions_that_match_nothing(tmp_path, documents, caplog):
     build(tmp_path, documents)
     store = RestrictionStore(tmp_path / "restrictions.json")

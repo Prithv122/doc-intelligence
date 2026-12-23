@@ -472,6 +472,7 @@ def eval_nightly(args) -> int:
         args.results / "nightly.json",
         principals=people,
         acls=generate_acls(index.chunks, ACL_SEED),
+        restrictions=_restrictions(args.index_dir).snapshot().rules,
     )
     report = json.loads((args.results / "nightly.json").read_text(encoding="utf-8"))
     print(f"{version}: {report['status']} (exit {code})", report.get("error", ""))
