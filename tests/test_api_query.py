@@ -190,6 +190,35 @@ def test_not_ready_until_warm_but_alive_meanwhile(tmp_path):
         wait_until_ready(client)
 
 
+def test_a_question_during_start_up_is_told_to_come_back(tmp_path):
+    loaded = threading.Event()
+    env = make_env(tmp_path, warm=lambda: loaded.wait(10))
+    with env.client as client:
+        headers = env.user("alice")
+        reply = ask(env, headers)
+        assert reply.status_code == 503 and reply.headers["Retry-After"] == "5"
+        assert client.post("/query", json={"question": "x"}).status_code == 401
+        loaded.set()
+        wait_until_ready(client)
+        assert ask(env, headers).status_code == 200
+
+
+def test_a_failed_start_does_not_ask_the_user_to_wait(tmp_path):
+    failed = threading.Event()
+
+    def warm():
+        failed.set()
+        raise OSError("no index yet")
+
+    env = make_env(tmp_path, warm=warm)
+    with env.client:
+        headers = env.user("alice")
+        assert failed.wait(5)
+        deadline = time.monotonic() + 5
+        while ask(env, headers).status_code != 200:
+            assert time.monotonic() < deadline, "still told to wait"
+
+
 def test_a_failed_warm_up_is_tried_again(tmp_path, monkeypatch):
     monkeypatch.setattr("docintel.api.app.WARM_RETRY_SECONDS", 0.01)
     tries = []

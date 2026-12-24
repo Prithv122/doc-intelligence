@@ -213,7 +213,8 @@ uv run docintel serve
 ```
 
 In a second terminal: `uv run streamlit run app/streamlit_app.py`. Sign in as `ada`, who reads everything,
-then as `eve`, who reads public pages only, and ask the same question.
+then as `eve`, who reads public pages only, and ask the same question. A question asked while the API is still
+starting waits for it.
 
 **The real index.** `uv sync --all-groups --extra ui --extra embed`, then `uv run docintel index build
 --version v2`. This downloads the embedding model, embeds 22,789 chunks and takes hours without a GPU. It goes live

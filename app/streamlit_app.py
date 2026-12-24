@@ -110,7 +110,7 @@ def ask_page(token: str) -> None:
         if not question.strip():
             st.error("Type a question first.")
             return
-        with st.spinner("Searching your documents"):
+        with st.spinner("Searching your documents. Just after a start this can take a few minutes"):
             st.session_state["reply"] = api().query(
                 token, question=question, arm=arm, k=k, version=version
             )

@@ -3,14 +3,22 @@
 from __future__ import annotations
 
 import logging
+import time
 
 import httpx
 
 log = logging.getLogger(__name__)
 
+# How long a question waits for a service that is still loading its index and model.
+START_UP_SECONDS = 15 * 60
+
 
 class ApiError(Exception):
     """A message that can be shown to the user."""
+
+
+class StillStarting(ApiError):
+    """The service is up but has not finished loading. Asking again later works."""
 
 
 class SignedOut(ApiError):
@@ -44,6 +52,8 @@ class Api:
         if reply.status_code == 429:
             wait = reply.headers.get("Retry-After", "60")
             raise ApiError(f"Too many attempts. Try again in {wait} seconds.")
+        if reply.status_code == 503 and "Retry-After" in reply.headers:
+            raise StillStarting("The service is still starting. Try again in a few minutes.")
         if reply.status_code == 409:
             raise ApiError("That username is taken.")
         if reply.status_code == 422:
@@ -71,8 +81,15 @@ class Api:
         return self._call("GET", "/versions", token) or []
 
     def query(self, token: str, **body) -> dict:
-        # A written answer from a local model can take a while.
-        return self._call("POST", "/query", token, json=body, timeout=180.0)
+        deadline = time.monotonic() + START_UP_SECONDS
+        while True:
+            try:
+                # A written answer from a local model can take a while.
+                return self._call("POST", "/query", token, json=body, timeout=180.0)
+            except StillStarting:
+                if time.monotonic() >= deadline:
+                    raise
+            time.sleep(5)
 
     def result(self, token: str, name: str) -> dict | None:
         return self._call("GET", f"/results/{name}", token)

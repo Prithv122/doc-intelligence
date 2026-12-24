@@ -79,7 +79,7 @@ those files ignored and about 44 with them. The desktop was busy, so read these 
 
 **First hosted CI run.**
 Hosted CI passed on the first push (`f098c46`): lint, tests, the access audit with its planted hole, and the README
-table check. CI does not build the image or run the nightly job.
+table check. At that point CI did not build the image; it has a job for that now. It does not run the nightly job.
 
 **The slow loading now happens at start, not on the first question.**
 A thread loads the live index and its model, embeds one text, and only then does `/readyz` say ready. A failure
@@ -100,6 +100,13 @@ within 0.0000002.
 A test caught one fault on the way: a build scaled every vector to unit length, reused ones included, and scaling
 again changed the last bit of 537 of them. Repeated nightly, that is a slow drift. Reused vectors are now stored as
 given. The run started the job by hand. The 02:00 schedule itself has not been left to fire.
+
+**Started by hand, the first question could still time out.**
+Only Docker waits for `/readyz`. With `docintel serve` and Streamlit, a question asked too early joined the wait for
+the model, and the web app gave up after 180 seconds. The API now answers at once that it is still starting, and
+the web app asks again every five seconds for up to 15 minutes. If the start has failed, the question goes through, so
+its error can say why. The wait is library loading, not the model: `transformers` reads its 2,663 model source files
+on import. Loading the libraries took 46 seconds in the container and more than 75 on Windows, both on a busy desktop.
 
 **What the review before release changed.**
 - The 02:00 schedule would never have fired: Dagster leaves a schedule off unless told otherwise. It is now on, in UTC.

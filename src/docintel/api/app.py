@@ -69,7 +69,7 @@ def create_app(
 
     `warm` does the slow loading. It runs once the server starts, beside it, and `/readyz`
     refuses until it has succeeded. A failure (no index yet, no network) is tried again."""
-    warmed, stopping = threading.Event(), threading.Event()
+    warmed, warm_failed, stopping = (threading.Event() for _ in range(3))
 
     def warm_up() -> None:
         while not stopping.is_set():
@@ -77,6 +77,7 @@ def create_app(
                 warm()
             except Exception as exc:
                 log.warning("warm-up failed, will retry: %r", exc)
+                warm_failed.set()
                 stopping.wait(WARM_RETRY_SECONDS)
             else:
                 warmed.set()
@@ -247,6 +248,10 @@ def create_app(
     @app.post("/query")
     def query(body: schemas.Query, request: Request, user: CurrentUser) -> schemas.QueryReply:
         record, principal = user
+        if warm is not None and not warmed.is_set() and not warm_failed.is_set():
+            # Waiting here would outlast the caller's timeout and hold one of their slots.
+            # After a failure the question goes on, so its error can say what is wrong.
+            raise HTTPException(503, "Still starting", headers={"Retry-After": "5"})
         with in_flight.slot(principal.user_id) as free:
             if not free:
                 raise HTTPException(429, "Too many questions at once", headers={"Retry-After": "5"})
