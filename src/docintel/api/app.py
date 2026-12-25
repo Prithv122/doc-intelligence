@@ -69,7 +69,8 @@ def create_app(
 
     `warm` does the slow loading. It runs once the server starts, beside it, and `/readyz`
     refuses until it has succeeded. A failure (no index yet, no network) is tried again."""
-    warmed, warm_failed, stopping = (threading.Event() for _ in range(3))
+    # `loading` is set from the start of the server until the first try ends, either way.
+    warmed, loading, stopping = (threading.Event() for _ in range(3))
 
     def warm_up() -> None:
         while not stopping.is_set():
@@ -77,15 +78,17 @@ def create_app(
                 warm()
             except Exception as exc:
                 log.warning("warm-up failed, will retry: %r", exc)
-                warm_failed.set()
+                loading.clear()
                 stopping.wait(WARM_RETRY_SECONDS)
             else:
                 warmed.set()
+                loading.clear()
                 return
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         if warm is not None:
+            loading.set()
             threading.Thread(target=warm_up, name="warm-up", daemon=True).start()
         yield
         stopping.set()
@@ -248,7 +251,7 @@ def create_app(
     @app.post("/query")
     def query(body: schemas.Query, request: Request, user: CurrentUser) -> schemas.QueryReply:
         record, principal = user
-        if warm is not None and not warmed.is_set() and not warm_failed.is_set():
+        if loading.is_set():
             # Waiting here would outlast the caller's timeout and hold one of their slots.
             # After a failure the question goes on, so its error can say what is wrong.
             raise HTTPException(503, "Still starting", headers={"Retry-After": "5"})
