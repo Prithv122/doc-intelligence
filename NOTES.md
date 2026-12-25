@@ -99,7 +99,11 @@ within 0.0000002.
 
 A test caught one fault on the way: a build scaled every vector to unit length, reused ones included, and scaling
 again changed the last bit of 537 of them. Repeated nightly, that is a slow drift. Reused vectors are now stored as
-given. The run started the job by hand. The 02:00 schedule itself has not been left to fire.
+given. The run started the job by hand. The 02:00 schedule itself had not been left to fire.
+
+It was on 25 December, on a quiet desktop, with the clock in India time: Dagster started the job at 02:00:09. 9.4
+minutes in all, 0 leaks in 8,544 checks, no change in any search mode. Then the image served the real index: ready after
+58 seconds on a first start with the model download and 14 after a restart, first question 0.2 seconds both times.
 
 **Started by hand, the first question could still time out.**
 Only Docker waits for `/readyz`. With `docintel serve` and Streamlit, a question asked too early joined the wait for
